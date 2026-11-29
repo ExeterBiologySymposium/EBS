@@ -1,6 +1,6 @@
 # Student registration
 
-Students sign in to EBS and submit the embedded form on [Student registration](https://www.exeterbiosymposium.page/student-signup.html). Google Forms fills the available EBS profile name and verified primary email. Students check the values before submitting or open the form in a new tab and enter them manually. The Team reviews applications in the form's private responses. Staff approve access in **EBS administration → Participants** and send welcome emails from the EBS inbox.
+Students sign in to EBS and submit the embedded form on their Pending Account page or on [Student registration](https://www.exeterbiosymposium.page/student-signup.html). Google Forms fills the available EBS profile name and verified primary email. Students can use the new-tab link if Google asks them to sign in or they need to enter their answers manually. The Team reviews applications in the form's private responses. Staff approve access in **EBS administration → Participants** and send welcome emails from the EBS inbox. Accepted Account shows the sender address and the Discord invite.
 
 ## Review and welcome a student
 

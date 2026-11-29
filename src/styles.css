@@ -619,6 +619,16 @@ details.dataset-howto>summary{min-height:56px;font-size:17px}
 .application-check label { display:inline-flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
 .application-check input { width:20px; height:20px; accent-color:var(--crimson); }
 .layout-account .page-heading { padding-bottom:32px; }
+.pending-application { padding-bottom:24px; }
+.pending-application > p, .account-welcome p { max-width:68ch; }
+.pending-application > .actions { margin-block:12px; }
+.pending-application .student-application-frame { max-width:min(100%, 640px); }
+.account-welcome { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px 32px; padding-block:28px; background:var(--surface); }
+.account-welcome p { margin-bottom:0; overflow-wrap:anywhere; }
+.schedule-checkpoints .reading { max-width:900px; }
+.schedule-checkpoints .timeline__item > div { min-width:0; }
+.schedule-checkpoints .timeline__item h3 { margin:0; }
+.schedule-day-title { margin-bottom:24px; }
 .account-secondary { padding-block:16px 48px; border-top:1px solid var(--line); }
 .member-page-nav { padding-top:18px; }
 .member-page-nav a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; }

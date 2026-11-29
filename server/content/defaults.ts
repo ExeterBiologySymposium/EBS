@@ -74,7 +74,6 @@ export const initialContent: PageContentMap = {
       ],
     }],
   },
-  datascience: codingPlaceholder(),
   python: codingPlaceholder(),
   rstudio: codingPlaceholder(),
 };

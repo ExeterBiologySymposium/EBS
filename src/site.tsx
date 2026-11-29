@@ -19,7 +19,7 @@ function ArrowLink({href,children,className='',current=false}:{href?:string;chil
   if(href && isProtectedPath(href)&&access!=='accepted'){href=status==='signed-in'?'account.html':'register.html';children=status==='signed-in'?'Account':'Request resource access';}
   return <a className={`button ${className}`} href={href} aria-current={current?'page':undefined}><span>{children}</span><ArrowDownRight size={18} aria-hidden="true"/></a>;
 }
-const primaryNavOrder = ['about.html', 'team.html', 'schedule.html', 'resources.html', 'datascience.html', 'events.html', 'faq.html', 'contact.html'];
+const primaryNavOrder = ['about.html', 'team.html', 'schedule.html', 'events.html', 'datasets.html', 'faq.html', 'contact.html'];
 
 function Header({page}:{page:string}) {
   const {access,status}=useContext(AuthContext);
@@ -172,7 +172,7 @@ function Guidance(){
     <div className="home-guidance-list">{researchGuidance.guidance.map((item,index)=><article key={index}>
       <img src={safeCopyUrl(item.image,'image')} alt={item.alt} loading="lazy"/>
       <h3>{item.title}</h3><p>{item.text}</p>
-      <ArrowLink href={safeCopyUrl(item.href)} className="secondary">{researchGuidance.learnMore}<span className="sr-only"> about {item.title}</span></ArrowLink>
+      {safeCopyUrl(item.href) && <ArrowLink href={safeCopyUrl(item.href)} className="secondary">{researchGuidance.learnMore}<span className="sr-only"> about {item.title}</span></ArrowLink>}
     </article>)}</div>
   </section>;
 }
@@ -181,7 +181,7 @@ function Story(){
   return <section className="home-research-steps">
     <h2>From question to poster</h2>
     <ol>{researchSteps.steps.map((step,index)=><li key={index}>{step}</li>)}</ol>
-    <LearningLink href={safeCopyUrl(researchSteps.hrefExploreResources)}>{researchSteps.exploreResources} <ArrowDownRight size={18} aria-hidden="true"/></LearningLink>
+    {safeCopyUrl(researchSteps.hrefExploreResources) && <LearningLink href={safeCopyUrl(researchSteps.hrefExploreResources)}>{researchSteps.exploreResources} <ArrowDownRight size={18} aria-hidden="true"/></LearningLink>}
   </section>;
 }
 function HomeFaq(){

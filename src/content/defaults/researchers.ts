@@ -63,7 +63,7 @@ export const researchersInitial: ResearchContent = {
     heading: "Register as a student",
     text: "Join researchers from more than seven countries in the EBS research program. Each student registers individually; the team will follow up by email.",
     buttonLabel: "Register Interest",
-    secondaryLabel: "Browse Resources",
-    secondaryPage: 'resources.html',
+    secondaryLabel: "Browse the Dataset library",
+    secondaryPage: 'datasets.html',
   },
 };

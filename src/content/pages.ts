@@ -1,7 +1,8 @@
 export const contentPageGroups = {
   Symposium: ['index', 'about', 'team', 'schedule', 'faq', 'contact'],
   Participation: ['register', 'student-signup', 'schools', 'judges', 'researchers', 'projects'],
-  'Member resources': ['events', 'resources', 'datascience', 'python', 'rstudio', 'opensource', 'datasets'],
+  'Member resources': ['events', 'datasets'],
+  'Retired pages': ['resources', 'python', 'rstudio', 'opensource'],
   'Account and policies': ['account', 'accept-invitation', 'admin', 'terms', 'privacy'],
 } as const;
 

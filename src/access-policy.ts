@@ -1,4 +1,4 @@
-export const learningPages = ['resources.html', 'datascience.html', 'python.html', 'rstudio.html', 'opensource.html', 'datasets.html'] as const;
+export const learningPages = ['datasets.html'] as const;
 
 // The event poster is already stored in the protected asset namespace.
 export const eventPosterPath = '/protected-assets/events/kate-adamala.png';
@@ -10,6 +10,17 @@ export function normalizedPath(path: string): string {
   try { for (let i = 0; i < 3; i++) { const decoded = decodeURIComponent(value); if (decoded === value) break; value = decoded; } }
   catch { return '/protected-assets/invalid-path'; }
   return ('/' + value.replace(/\\/g, '/')).replace(/\/{2,}/g, '/').toLowerCase();
+}
+
+export function isRetiredReaderPath(path: string): boolean {
+  return /^\/(resources|datascience|python|rstudio|opensource)(?:\.html)?\/?$/.test(normalizedPath(path));
+}
+
+export function isRetiredReaderLink(href: string): boolean {
+  try {
+    const url = new URL(href, 'https://www.exeterbiosymposium.page/');
+    return ['www.exeterbiosymposium.page', 'exeterbiosymposium.page', 'exeterbiosymposium.vercel.app'].includes(url.hostname) && isRetiredReaderPath(url.pathname);
+  } catch { return false; }
 }
 export function isProtectedPath(path: string): boolean {
   const value = normalizedPath(path);

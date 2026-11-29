@@ -7,7 +7,7 @@ export default function ParticipantHelp() {
     <h2 id="participant-help-title">{editorial.participantQuestions.participantQuestions}</h2>
     <details className="disclosure" id="finding-resources"><summary>{editorial.whereDoIFindMyResearch.whereDoIFindMyResearch}</summary>
       <p>{editorial.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefEmailSupport)}>{editorial.whereDoIFindMyResearch.emailSupport}</a>{" " + editorial.whereDoIFindMyResearch.regularOfficeHours}</p>
-      <p><a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefResources)}>{editorial.whereDoIFindMyResearch.resources}</a>{" " + editorial.whereDoIFindMyResearch.containsLatestResearchMaterialsVisit + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefCoding)}>{editorial.whereDoIFindMyResearch.coding}</a>{" " + editorial.whereDoIFindMyResearch.codingResources + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefDatasetLibrary)}>{editorial.whereDoIFindMyResearch.datasetLibrary}</a>{" " + editorial.whereDoIFindMyResearch.freeDatasetsStepByStepTool}</p>
+      <p>Visit the <a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefDatasetLibrary)}>{editorial.whereDoIFindMyResearch.datasetLibrary}</a>{" " + editorial.whereDoIFindMyResearch.freeDatasetsStepByStepTool}</p>
     </details>
     <details className="disclosure" id="research-folder"><summary>{editorial.researchDocumentAccess.question}</summary>
       <p>{editorial.researchDocumentAccess.instructions}</p>

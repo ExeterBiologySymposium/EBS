@@ -26,8 +26,8 @@ export const definition = group("index", {
   }),
   researchSteps: group("Research steps", {
     steps,
-    hrefExploreResources: url("Link destination · Explore the resources", "resources.html", "link"),
-    exploreResources: copy("Link text · Explore the resources", "Explore the resources"),
+    hrefExploreResources: url("Link destination · Explore the Dataset library", "datasets.html", "link"),
+    exploreResources: copy("Link text · Explore the Dataset library", "Explore the Dataset library"),
   }),
   questionsAnswers: group("Questions and answers", {
     questions,

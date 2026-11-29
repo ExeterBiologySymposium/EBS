@@ -11,9 +11,9 @@ export const facts = entries('Event facts', group('Fact', { label: copy('Label')
 export const guidance = entries('Guidance topics', group('Topic', {
   title: copy('Heading'), text: words('Description'), href: url('Learn more destination'), image: url('Image URL', '', 'image'), alt: copy('Image description'),
 }), [
-  {title:'Begin with curiosity.',text:'No prior research experience is required. Start with a biological question, then use the resources to make it specific and workable.',href:'resources.html#drylab',image:'/images/Planning/Screenshot 2026-09-10 at 6.03.22 PM.png',alt:'Student reading a research paper in a laboratory'},
+  {title:'Begin with curiosity.',text:'No prior research experience is required. Start with a biological question, then use the resources to make it specific and workable.',href:'researchers.html',image:'/images/Planning/Screenshot 2026-09-10 at 6.03.22 PM.png',alt:'Student reading a research paper in a laboratory'},
   {title:'Learn at your own pace.',text:'Lectures and materials are asynchronous. Most students spend 1–2 hours per week throughout the year.',href:'schools.html',image:'/images/Data Analysis/R Studio.png',alt:'Student using R Studio for data analysis'},
-  {title:'Make the evidence clear.',text:'Document your methods, explain your results, and distinguish your findings from the questions still open.',href:'resources.html#presenting',image:'/images/Poster/Luke Poster.jpeg',alt:'Student research poster about fungal enzyme inhibitors'},
+  {title:'Make the evidence clear.',text:'Document your methods, explain your results, and distinguish your findings from the questions still open.',href:'researchers.html#presentation-format',image:'/images/Poster/Luke Poster.jpeg',alt:'Student research poster about fungal enzyme inhibitors'},
 ], { min: 1, titleKey: 'title' });
 
 export const steps = entries('Research steps', copy('Step'), ['Ask a question.', 'Find the evidence.', 'Make an analysis.', 'Share what it shows.'], { fixed: true });

@@ -2,7 +2,9 @@ import { usePageCopy, safeCopyUrl, usePageCopyState } from '../content/page-copy
 import { definition } from '../content/copy/account';
 import { lazy, Suspense, useContext } from 'react';
 import { AuthContext } from '../auth';
-import { ApplicationProgress } from '../application-progress';
+import { ApplicationSubmissionCheck } from '../application-progress';
+import { StudentApplicationForm } from '../student-application-form';
+import { studentApplicationForm } from '../content/urls';
 const ParticipantHelp = lazy(() => import('../content/readers/participant-help'));
 const AcceptedAccount = lazy(() => import('./accepted-account'));
 
@@ -15,13 +17,13 @@ export default function AccountPage() {
   const pending = status === 'signed-in' && (access === 'pending' || access === null);
   const message = checking ? editorial.pageHeading.checking : status === 'signed-out' ? editorial.visitor.message :
     accepted ? editorial.acceptedStatus.message : pending ? editorial.pendingAccount.message : editorial.pageHeading.unavailable;
+  const checkApproval = <button className="button secondary" type="button" onClick={refreshAccess} disabled={checking}>{checking ? editorial.pageHeading.approvalChecking : editorial.pendingStatus.checkApproval}</button>;
   const accountActions = (
       <div className="actions">
         {status === 'signed-out' && <button className="button" type="button" onClick={signIn}>{editorial.visitor.sign}</button>}
         {status === 'signed-in' && <>
-          {!accepted && <button className="button" type="button" onClick={refreshAccess} disabled={checking}>{checking ? editorial.pageHeading.approvalChecking : editorial.pendingStatus.checkApproval}</button>}
+          {!accepted && !pending && checkApproval}
           <button className="button secondary" type="button" onClick={manageAccount}>{editorial.signedIn.accountSettings}</button>
-          {accepted && <a className="button secondary" href={safeCopyUrl(editorial.acceptedStatus.hrefJoinEbsDiscord)} target="_blank" rel="noopener noreferrer">{editorial.acceptedStatus.joinEbsDiscord}</a>}
           {teamAccess === 'allowed' && editorial.team && <a className="button secondary" href={safeCopyUrl(editorial.team.hrefManageParticipants)}>{editorial.team.manageParticipants}</a>}
           {teamAccess === 'allowed' && editorial.team && <a className="button secondary" href={safeCopyUrl(editorial.team.hrefEditWebsiteContent)}>{editorial.team.editWebsiteContent}</a>}
         </>}
@@ -30,11 +32,16 @@ export default function AccountPage() {
   );
   return <div className="page-layout layout-account">
     <section className="page-heading"><div className="shell"><p className="eyebrow">{editorial.pageHeading.ebsMembership}</p><h1>{editorial.pageHeading.title}</h1><p className="lead" role="status" aria-live="polite">{message}</p>
-      {!accepted && accountActions}
+      {!accepted && !pending && accountActions}
     </div></section>
-    {pending && <div className="shell pending-application"><ApplicationProgress account>
-      <div className="actions"><a className="button primary" href={safeCopyUrl(editorial.pendingAccount.hrefStudentRegistration)}>{editorial.pendingAccount.studentRegistration}</a></div>
-    </ApplicationProgress></div>}
+    {pending && <section className="shell pending-application" aria-labelledby="pending-application-title">
+      <h2 id="pending-application-title">{editorial.pendingAccount.applicationHeading}</h2>
+      <p>{editorial.pendingAccount.applicationInstructions}</p>
+      <p>{editorial.pendingAccount.reviewInstructions}</p>
+      <div className="actions">{checkApproval}</div>
+      <StudentApplicationForm href={studentApplicationForm} label={editorial.pendingAccount.applicationNewTab} />
+      <ApplicationSubmissionCheck />
+    </section>}
     {pending && <section className="section" aria-labelledby="pending-help-title"><div className="shell reading">
       <h2 id="pending-help-title">{editorial.pendingAccount.whileWait}</h2>
       <details className="disclosure" id="pending-access"><summary>{editorial.pendingAccount.whyMyAccountPending}</summary>
@@ -47,11 +54,14 @@ export default function AccountPage() {
         <p>{editorial.pendingAccount.signWithAccountMatchingApplicationEmail + " "}<strong>{editorial.pendingAccount.checkApprovalStatus}</strong>{" " + editorial.pendingAccount.aboveIfItStillShowsPending + " "}<a href={safeCopyUrl(editorial.pendingAccount.hrefContactEbsTeam)}>{editorial.pendingAccount.contactEbsTeam}</a>{editorial.pendingAccount.ifHaveNotHeardBackWithin}</p>
       </details>
     </div></section>}
+    {pending && <div className="shell account-secondary">{accountActions}</div>}
     {accepted && <>
+      <section className="shell account-welcome" aria-labelledby="acceptance-email-title">
+        <div><h2 id="acceptance-email-title">{editorial.acceptedStatus.emailHeading}</h2><p>{editorial.acceptedStatus.emailInstructions}</p></div>
+        <a className="button primary" href={safeCopyUrl(editorial.acceptedStatus.hrefJoinEbsDiscord)} target="_blank" rel="noopener noreferrer">{editorial.acceptedStatus.joinEbsDiscord}</a>
+      </section>
       <Suspense fallback={<section className="section"><div className="shell" role="status">Loading participant help…</div></section>}>{preview ? <ParticipantHelp /> : <AcceptedAccount />}</Suspense>
       <section className="section account-destinations"><div className="shell"><h2>{editorial.acceptedAccount.exploreEbs}</h2><div className="account-destination-links">
-        <a href={safeCopyUrl(editorial.acceptedAccount.hrefResources)}>{editorial.acceptedAccount.resources}</a>
-        <a href={safeCopyUrl(editorial.acceptedAccount.hrefCoding)}>{editorial.acceptedAccount.coding}</a>
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefDatasetLibrary)}>{editorial.acceptedAccount.datasetLibrary}</a>
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefEvents)}>{editorial.acceptedAccount.events}</a>
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefResearchProjects)}>{editorial.acceptedAccount.researchProjects}</a>

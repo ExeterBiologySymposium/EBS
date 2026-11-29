@@ -17,7 +17,6 @@ export const contentPages = {
   ...editorialPages,
   researchers: { label: 'Student research', route: 'researchers.html', audience: 'public', template: 'research' },
   resources: { label: 'Resources', route: 'resources.html', audience: 'accepted', template: 'lesson' },
-  datascience: { label: 'Coding', route: 'datascience.html', audience: 'accepted', template: 'lesson' },
   python: { label: 'Python', route: 'python.html', audience: 'accepted', template: 'lesson' },
   rstudio: { label: 'R / RStudio', route: 'rstudio.html', audience: 'accepted', template: 'lesson' },
 } as const;
@@ -29,8 +28,7 @@ export function isPageKey(value: unknown): value is PageKey {
 
 export type MemberDestination = (typeof memberPages)[number];
 export const memberDestinations: Record<MemberDestination, string> = {
-  'resources.html': 'Resources', 'datascience.html': 'Coding', 'python.html': 'Python',
-  'rstudio.html': 'R / RStudio', 'opensource.html': 'Open source', 'datasets.html': 'Dataset library', 'events.html': 'Events',
+  'datasets.html': 'Dataset library', 'events.html': 'Events',
 };
 
 /** Text with optional links: each link turns the first matching phrase in the text into a link. */
@@ -68,7 +66,7 @@ export type SectionType = LessonSection['type'];
 export type LessonContent = { eyebrow: string; title: string; lead: string; sections: LessonSection[] };
 
 export type PageContentMap = Record<EditorialPage, object> & {
-  researchers: ResearchContent; resources: LessonContent; datascience: LessonContent; python: LessonContent; rstudio: LessonContent;
+  researchers: ResearchContent; resources: LessonContent; python: LessonContent; rstudio: LessonContent;
 };
 export type PageContent = PageContentMap[PageKey];
 

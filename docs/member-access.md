@@ -1,10 +1,10 @@
-# Resource and coding access
+# Member access
 
-EBS uses Clerk membership in **Accepted** to authorize Events (including its poster), Resources, Data Science, Python, R/RStudio, Open Source, the [Dataset library](dataset-library.md), their browser lesson bundles, `/enzyme_activity.csv`, and `/guides/**`. Public symposium pages and the signed-in application forms remain available without acceptance.
+EBS uses Clerk membership in **Accepted** to authorize Events (including its poster), the [Dataset library](dataset-library.md), protected browser bundles, `/enzyme_activity.csv`, and `/guides/**`. Public symposium pages and the signed-in application forms remain available without acceptance. Old Coding, Resources, Python, R/RStudio, and Open Source page URLs redirect to Account.
 
 ## Website content
 
-All 24 pages have an editor in **EBS administration → Website content**. The content API checks Accepted membership for the seven member pages, checks Team membership for the administration page and filters Account guidance by reader status. Every editor request checks Team membership. Member copy stays behind the protected asset gate. See [Website content editor](website-content.md).
+The content API checks Accepted membership for the two member pages, checks Team membership for the administration page and filters Account guidance by reader status. Every editor request checks Team membership. The editor retains four retired pages for Team use. See [Website content editor](website-content.md).
 
 ## Team administration and organization rollover
 

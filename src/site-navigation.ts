@@ -24,12 +24,8 @@ export function siteNavigation(access: MemberAccess, signedIn: boolean): SiteGro
   ];
   if (access === 'accepted' && signedIn) {
     groups.push({ label: 'Member resources', links: [
-      { label: 'Resources', href: 'resources.html' },
-      { label: 'Coding', href: 'datascience.html' },
       { label: 'Events', href: 'events.html' },
-      { label: 'Python', href: 'python.html' },
-      { label: 'RStudio', href: 'rstudio.html' },
-      { label: 'Open source', href: 'opensource.html' },
+      { label: 'Dataset library', href: 'datasets.html' },
     ] });
   }
   return groups;

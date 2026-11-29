@@ -12,7 +12,7 @@ export type FieldKey =
   | 'ecology' | 'neuroscience' | 'pharmacology' | 'health-informatics' | 'machine-learning'
   | 'bibliometrics' | 'meta-research';
 
-/** A site page (such as rstudio.html) or a full https:// address. */
+/** A site page (such as datasets.html) or a full https:// address. */
 export type Link = { label: string; url: string };
 export type CodeSample = { language: 'R' | 'Python'; text: string };
 

@@ -2,11 +2,37 @@ import { usePageCopy, safeCopyUrl, usePageCopyState } from '../content/page-copy
 import { definition } from '../content/copy/schedule';
 import { useEffect, useState } from 'react';
 import { fetchScheduleFeed } from '../schedule-feed';
+import { readPublishedContent } from '../content/api';
+import { researchersInitial } from '../content/defaults/researchers';
+import type { TimelineEntry } from '../content/model';
+import { RichTextView } from '../content/view';
+
+function numberedCheckpoints(entries: TimelineEntry[]) {
+  return [1, 2, 3].flatMap(number => {
+    const match = entries.filter(entry => entry.date.trim() && new RegExp(`^check(?:point)?\\s+${number}\\b`, 'i').test(entry.title.trim()));
+    return match.length === 1 ? match : [];
+  });
+}
+
+const defaultCheckpoints = numberedCheckpoints(researchersInitial.timeline.entries);
+
+export function researchCheckpoints(entries: TimelineEntry[]) {
+  const checkpoints = numberedCheckpoints(entries);
+  return checkpoints.length === 3 ? checkpoints : defaultCheckpoints;
+}
 
 export default function PageContent() {
   const editorial = usePageCopy('schedule', definition);
   const published = usePageCopyState()?.published;
   const [feed, setFeed] = useState<Awaited<ReturnType<typeof fetchScheduleFeed>>>({});
+  const [checkpoints, setCheckpoints] = useState(defaultCheckpoints);
+  useEffect(() => {
+    const controller = new AbortController();
+    void readPublishedContent('researchers', controller.signal).then(content => {
+      if (!controller.signal.aborted) setCheckpoints(researchCheckpoints(content.timeline.entries));
+    }).catch(() => { /* The built-in deadlines remain visible. */ });
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     if (published) return;
     const controller = new AbortController();
@@ -24,9 +50,26 @@ export default function PageContent() {
 <p className={"lead"}>{editorial.pageHeading.april25th2027PhillipsExeterAcademy}</p>
 </div>
 </section>
+<section className="section schedule-checkpoints" aria-labelledby="schedule-checkpoints-title">
+  <div className="shell reading">
+    <h2 id="schedule-checkpoints-title">Registration and research deadlines</h2>
+    <div className="timeline">
+      <div className="timeline__item">
+        <time className="timeline__date" dateTime="2026-12-11">December 11, 2026</time>
+        <div><h3 className="timeline__title">Registration closes</h3></div>
+      </div>
+      {checkpoints.map((checkpoint, index) => <div className="timeline__item" key={index}>
+        <div className="timeline__date">{checkpoint.date}</div>
+        <div><h3 className="timeline__title">{checkpoint.title}</h3><RichTextView value={checkpoint.description} /></div>
+      </div>)}
+    </div>
+    <p><a href="researchers.html#timeline">Student research timeline</a></p>
+  </div>
+</section>
 <section className={"section"}>
 <div className={"shell reading"}>
 <div>
+<h2 className="schedule-day-title">Symposium day</h2>
 <div aria-label={"Scrollable symposium schedule"} className={"table-wrap"} role={"region"} tabIndex={0}>
 <table aria-label={"Symposium day schedule with times, events, and locations"} className={"sched-table"}>
 <thead>

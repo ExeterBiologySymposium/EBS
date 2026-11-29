@@ -1,10 +1,5 @@
 [
   {
-    "title": "Python Lessons",
-    "url": "python.html",
-    "description": "Python materials for Accepted EBS members, shared by the organizing team. Sign in with an accepted account to see the latest lessons and updates."
-  },
-  {
     "title": "EBS Organizers and Faculty Advisors",
     "url": "team.html",
     "description": "Meet the student organizers and faculty advisors behind EBS, led by the Genetics and Biotechnology Club at Phillips Exeter Academy in New Hampshire."
@@ -35,11 +30,6 @@
     "description": "Guides to esquisse, Galaxy, iDEP and biblioshiny, and free datasets for research in 14 fields, from systems biology and microbiome science to bibliometrics and meta-analysis."
   },
   {
-    "title": "Member Open Source Resources",
-    "url": "opensource.html",
-    "description": "Accepted EBS members can explore community datasets, code, and curriculum materials through EBS Open Source. Sign in to access the linked project tools."
-  },
-  {
     "title": "Student Projects and Research Deadlines",
     "url": "researchers.html",
     "description": "Explore EBS dry-lab projects and checkpoints: idea and plan, research abstract and all code, then a first poster draft, with feedback from all four co-heads."
@@ -48,11 +38,6 @@
     "title": "No-Code Research Projects and Cohorts",
     "url": "projects.html",
     "description": "Find a six-week, no-code biology research project. Answer five quick questions to match with a Galaxy, iDEP, or Biblioshiny cohort, then sign up."
-  },
-  {
-    "title": "Research Resources",
-    "url": "resources.html",
-    "description": "Research materials for Accepted EBS members, shared by the organizing team. Sign in with an accepted account to view the latest resources."
   },
   {
     "title": "Student Applications",
@@ -65,19 +50,9 @@
     "description": "Sign your school up for EBS, or provide a contact person if EBS has already contacted you. Find guidance on individual student signup."
   },
   {
-    "title": "Coding Lessons",
-    "url": "datascience.html",
-    "description": "Coding materials for Accepted EBS members, shared by the organizing team. Sign in with an accepted account to see the latest lessons and updates."
-  },
-  {
     "title": "EBS Participation and Signup FAQ",
     "url": "faq.html",
     "description": "Find answers about EBS project eligibility, case-by-case wet-lab acceptance, costs, registration, and attendance."
-  },
-  {
-    "title": "R and RStudio Lessons",
-    "url": "rstudio.html",
-    "description": "R and RStudio materials for Accepted EBS members, shared by the organizing team. Sign in with an accepted account to see the latest lessons and updates."
   },
   {
     "title": "Judge Applications",

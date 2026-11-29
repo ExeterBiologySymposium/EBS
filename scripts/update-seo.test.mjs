@@ -8,7 +8,7 @@ import test from 'node:test';
 const root = resolve(import.meta.dirname, '..');
 const projectConfig = JSON.parse(await readFile(resolve(root, 'seo.config.json'), 'utf8'));
 const token = '2Z5fl97yNeITcjZHCFydWygaEzeAIWNtDmKmB74A_E0';
-const privateRoutes = ['admin.html', 'accept-invitation.html', 'account.html', 'events.html', 'resources.html', 'datascience.html', 'python.html', 'rstudio.html', 'opensource.html', 'datasets.html'];
+const privateRoutes = ['admin.html', 'accept-invitation.html', 'account.html', 'events.html', 'datasets.html'];
 const publicRoutes = ['index.html', 'about.html', 'team.html', 'schedule.html', 'schools.html', 'researchers.html', 'projects.html', 'judges.html', 'student-signup.html', 'register.html', 'faq.html', 'contact.html', 'terms.html', 'privacy.html'];
 
 test('production discovery files and page metadata agree on the public domain', async () => {
@@ -75,12 +75,10 @@ function succeeds(result) {
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
-test('project policy indexes only the 14 public pages and uses evergreen member-page descriptions', () => {
+test('project policy indexes only the 14 public pages and omits retired pages', () => {
   assert.deepEqual(Object.keys(projectConfig.pages).filter(route => !projectConfig.pages[route].noindex).sort(), publicRoutes.toSorted());
   assert.equal(projectConfig.googleSiteVerification, token);
-  for (const route of ['datascience.html', 'python.html', 'rstudio.html']) {
-    assert.match(projectConfig.pages[route].description, /Accepted EBS members/i);
-  }
+  assert.deepEqual(Object.keys(projectConfig.pages).filter(route => projectConfig.pages[route].noindex).sort(), privateRoutes.toSorted());
 });
 
 test('regeneration retains one exact homepage verification tag and valid metadata', async t => {

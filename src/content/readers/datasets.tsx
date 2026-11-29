@@ -31,8 +31,10 @@ function describe(count: number, groups: number, filters: Filters, fieldNames: R
 
 /** Site pages stay in the tab; full https:// links open a new tab and say so. */
 function OutLink({ link, className, children }: { link: Link; className?: string; children?: ReactNode }) {
+  const href = safeCopyUrl(link.url);
+  if (!href) return null;
   const external = link.url.startsWith('https://');
-  return <a className={className} href={safeCopyUrl(link.url)} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+  return <a className={className} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
     {children ?? link.label}{external && <span className="sr-only"> (opens in a new tab)</span>}
   </a>;
 }
@@ -85,7 +87,9 @@ function ToolGuideSection({ guide, count, onShow }: { guide: ToolGuide; count: n
 
 function ToolTag({ tool }: { tool: ToolKey }) {
   // Tool tags jump to the matching guide; R or Python points to the Coding lessons.
-  return <li><a className="dataset-tag dataset-tag--tool" href={tool === 'code' ? 'datascience.html' : `#${tool}`}>{toolLabels[tool]}</a></li>;
+  return <li>{tool === 'code'
+    ? <span className="dataset-tag dataset-tag--tool">{toolLabels[tool]}</span>
+    : <a className="dataset-tag dataset-tag--tool" href={`#${tool}`}>{toolLabels[tool]}</a>}</li>;
 }
 
 function DatasetCard({ dataset }: { dataset: Dataset }) {
@@ -209,7 +213,7 @@ export default function DatasetLibraryPage() {
           <td>{choice.example}</td>
         </tr>)}</tbody>
       </table></div>
-      <p className="small">{editorial.whichToolFitsData.someDatasetsAlsoNeedLittleCode + " "}<a href={safeCopyUrl(editorial.whichToolFitsData.hrefCoding)}>{editorial.whichToolFitsData.coding}</a>, <a href={safeCopyUrl(editorial.whichToolFitsData.hrefPython)}>{editorial.whichToolFitsData.python}</a>{" " + editorial.whichToolFitsData.entry + " "}<a href={safeCopyUrl(editorial.whichToolFitsData.hrefRRstudio)}>{editorial.whichToolFitsData.rRstudio}</a>{" " + editorial.whichToolFitsData.lessons}</p>
+      <p className="small">{editorial.whichToolFitsData.codeNote}</p>
     </div></section>
 
     {toolGuides.map(guide => <ToolGuideSection key={guide.key} guide={guide} count={toolCounts[guide.key]} onShow={() => showTool(guide.key)} />)}

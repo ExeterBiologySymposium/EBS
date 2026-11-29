@@ -1,6 +1,7 @@
 import { editorFields, initialFields, type Field } from '../../src/content/fields.js';
 import { editorialDefinitions } from './defaults.js';
 import { privateHeaders } from '../access.js';
+import { isRetiredReaderPath } from '../../src/access-policy.js';
 import {
   CONTENT_SCHEMA_VERSION, ContentValidationError, MAX_CONTENT_BYTES, contentPages, isPageKey, sameContent, validatePageContent,
   type PageContent, type PageKey,
@@ -68,6 +69,13 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
+function upgradeGroup(value: unknown, defaults: object, removed: string[] = []) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const group = { ...defaults, ...value } as Record<string, unknown>;
+  for (const key of removed) delete group[key];
+  return group;
+}
+
 export function createContentHandlers(deps: ContentDependencies) {
   const forms = new Map(Object.entries(editorialDefinitions).map(([key, field]) => [key, editorFields(field)]));
   const initial = new Map<PageKey, PageContent>();
@@ -81,6 +89,30 @@ export function createContentHandlers(deps: ContentDependencies) {
   };
   // Upgrade saved Account copy as it is read, including drafts and archived versions.
   const validateStored = (page: PageKey, value: unknown) => {
+    if (page === 'researchers' && value && typeof value === 'object' && 'registration' in value) {
+      const registration = value.registration;
+      if (registration && typeof registration === 'object' && 'secondaryPage' in registration &&
+        typeof registration.secondaryPage === 'string' && isRetiredReaderPath(registration.secondaryPage)) {
+        value = { ...value, registration: { ...registration, secondaryPage: 'datasets.html', secondaryLabel: 'Browse the Dataset library' } };
+      }
+    }
+    if (page === 'datasets' && value && typeof value === 'object' && 'whichToolFitsData' in value) {
+      const { codeNote } = initialFields(editorialDefinitions.datasets.fields.whichToolFitsData);
+      value = { ...value, whichToolFitsData: upgradeGroup(value.whichToolFitsData, { codeNote },
+        ['someDatasetsAlsoNeedLittleCode', 'hrefCoding', 'coding', 'hrefPython', 'python', 'entry', 'hrefRRstudio', 'rRstudio', 'lessons']) };
+    }
+    const retiredLinks = ['hrefResources', 'resources', 'hrefCoding', 'coding'];
+    if (page === 'account' && value && typeof value === 'object' && !Array.isArray(value)) {
+      const { applicationHeading, applicationInstructions, applicationNewTab, reviewInstructions } = initialFields(editorialDefinitions.account.fields.pendingAccount);
+      const { emailHeading, emailInstructions } = initialFields(editorialDefinitions.account.fields.acceptedStatus);
+      const record = value as Record<string, unknown>;
+      value = {
+        ...record,
+        pendingAccount: upgradeGroup(record.pendingAccount, { applicationHeading, applicationInstructions, applicationNewTab, reviewInstructions }),
+        acceptedStatus: upgradeGroup(record.acceptedStatus, { emailHeading, emailInstructions }),
+        acceptedAccount: upgradeGroup(record.acceptedAccount, {}, retiredLinks),
+      };
+    }
     if (page === 'account' && value && typeof value === 'object' && 'participantHelp' in value) {
       const help = value.participantHelp;
       if (help && typeof help === 'object' && 'howDoICreateOpenMy' in help && !('researchDocumentAccess' in help)
@@ -97,6 +129,14 @@ export function createContentHandlers(deps: ContentDependencies) {
             ...whereDoIFindMyResearch,
             openFolderAboveMaterialsSharedWith: defaults.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith,
           },
+        } };
+      }
+      if (value && typeof value === 'object' && 'participantHelp' in value &&
+        value.participantHelp && typeof value.participantHelp === 'object' && 'whereDoIFindMyResearch' in value.participantHelp) {
+        const participantHelp = value.participantHelp;
+        value = { ...value, participantHelp: { ...participantHelp,
+          whereDoIFindMyResearch: upgradeGroup(participantHelp.whereDoIFindMyResearch, {},
+            [...retiredLinks, 'containsLatestResearchMaterialsVisit', 'codingResources']),
         } };
       }
     }
@@ -158,6 +198,7 @@ export function createContentHandlers(deps: ContentDependencies) {
 
     const audience = contentPages[page].audience;
     const reader = action === 'read';
+    if (reader && isRetiredReaderPath(contentPages[page].route)) return respond(404, { error: 'This page is retired.', state: 'unknown-page' });
     const userId = reader && audience === 'public' ? null : await deps.authenticate(request);
     if (!reader || audience === 'accepted' || audience === 'team') {
       if (!userId) throw problem('signed-out', 401);

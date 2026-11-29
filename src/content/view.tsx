@@ -4,6 +4,7 @@ import { AuthContext, LearningLink, RegistrationLink } from '../auth';
 import { CodeBlock } from '../page-controls';
 import { readPublishedContent } from './api';
 import { isStudentApplicationUrl } from './urls';
+import { safeCopyUrl } from './page-copy';
 import {
   contentPages, isExternalUrl, paragraphs, placeLinks, urlProblem,
   type LessonContent, type LessonSection, type LinkPlacement, type PageContentMap, type PageKey, type ResearchContent, type RichText,
@@ -12,7 +13,7 @@ import {
 // Reader components. Layouts and heading levels are fixed here; editors only supply text and links.
 export function SiteLink({ href, children }: { href: string; children: ReactNode }) {
   // The server only stores safe links; unsaved previews may not be valid yet, so render those as text.
-  if (urlProblem(href, 'link')) return <>{children}</>;
+  if (!safeCopyUrl(href)) return <>{children}</>;
   return isExternalUrl(href)
     ? <a href={href} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (opens in a new tab)</span></a>
     : <a href={href}>{children}</a>;
@@ -72,7 +73,7 @@ export function ResearchView({ content }: { content: ResearchContent }) {
         </div>
       </div>
     </div></section>
-    {(timeline.heading || timeline.intro || columns.length > 0) && <section className="section"><div className="shell">
+    {(timeline.heading || timeline.intro || columns.length > 0) && <section className="section" id="timeline"><div className="shell">
       {(timeline.heading || timeline.intro) && <div className="section-header">{timeline.heading && <h2>{timeline.heading}</h2>}{timeline.intro && <p><Lines text={timeline.intro} /></p>}</div>}
       {columns.length > 0 && <div className="grid columns-2">{columns.map((column, index) => <div className="timeline" key={index}>
         {column.map((entry, item) => <div className="timeline__item" key={item}>
@@ -83,7 +84,7 @@ export function ResearchView({ content }: { content: ResearchContent }) {
         </div>)}
       </div>)}</div>}
     </div></section>}
-    {(formats.heading || formats.intro || formats.entries.length > 0) && <section className="section"><div className="shell">
+    {(formats.heading || formats.intro || formats.entries.length > 0) && <section className="section" id="presentation-format"><div className="shell">
       {(formats.heading || formats.intro) && <div className="section-header">{formats.heading && <h2>{formats.heading}</h2>}{formats.intro && <p><Lines text={formats.intro} /></p>}</div>}
       {formats.entries.length > 0 && <div className="grid columns-2">{formats.entries.map((entry, index) => <div className="text-block" key={index}>
         <h3>{entry.title}</h3>

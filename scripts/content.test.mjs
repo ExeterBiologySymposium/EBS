@@ -42,12 +42,12 @@ test('initial content validates and preserves the latest copy, layout and access
   assert.ok(accepted.includes('href="student-signup.html">Register your interest</a>'));
   const alternate = render(h(view.PublishedPage, { page: 'researchers', initial: { ...research, registrationUrl: 'https://forms.gle/AlternateForm' } }), { status: 'signed-in', access: 'accepted' });
   assert.ok(alternate.includes('href="https://forms.gle/AlternateForm" target="_blank" rel="noopener noreferrer"'));
-  assert.ok(accepted.includes('<a class="button secondary" href="resources.html">Browse Resources</a>'));
+  assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Browse the Dataset library</a>'));
   const resources = render(h(view.LessonView, { content: initialContent.resources }));
   assert.equal(resources.match(/<img /g).length, 2);
   assert.ok(resources.includes('alt="Student research poster about fungal enzyme inhibitors"'));
   assert.ok(resources.includes('<figcaption>Reya Satam — circadian clock genes and traumatic brain injury</figcaption>'));
-  for (const page of ['datascience', 'python', 'rstudio']) assert.match(render(h(view.LessonView, { content: initialContent[page] })), /Coding lessons are coming soon/);
+  for (const page of ['python', 'rstudio']) assert.match(render(h(view.LessonView, { content: initialContent[page] })), /Coding lessons are coming soon/);
 });
 
 test('validation names the field for unsafe links, missing text and malformed content', () => {
@@ -123,7 +123,7 @@ test('readers render editor text, code and links as inert text with safe link at
   assert.ok(unsafe.includes('<p>Click here now.</p>') && unsafe.includes('<figcaption>Unsafe image</figcaption>'));
 });
 
-const pages = { public: 'researchers', member: 'resources' };
+const pages = { public: 'researchers', member: 'events' };
 function memoryStore() {
   const rows = new Map(), history = [];
   return {
@@ -170,21 +170,22 @@ async function call(handler, request) {
   return { status: response.status, body: await response.json() };
 }
 
-test('every website route has a usable editor and its reader audience is enforced', async () => {
+test('active and retired pages enforce their separate reader and editor access', async () => {
   const { readdir } = await import('node:fs/promises');
   const routes = (await readdir(new URL('..', import.meta.url))).filter(name => name.endsWith('.html')).sort();
-  assert.deepEqual(model.pageKeys.map(key => model.contentPages[key].route === '/' ? 'index.html' : model.contentPages[key].route).sort(), routes);
+  const retired = ['opensource', 'python', 'resources', 'rstudio'];
+  assert.deepEqual(model.pageKeys.filter(key => !retired.includes(key)).map(key => model.contentPages[key].route === '/' ? 'index.html' : model.contentPages[key].route).sort(), routes);
   const anonymous = api().handler;
   const accepted = api({ actor: 'user_accepted' }).handler;
   const team = api({ actor: 'user_team' }).handler;
-  const memberRoutes = ['datascience', 'datasets', 'events', 'opensource', 'python', 'resources', 'rstudio'];
+  const memberRoutes = ['datasets', 'events'];
   for (const page of model.pageKeys) {
     const editable = await call(team, get(page, 'edit'));
     assert.equal(editable.status, 200, page);
     assert.equal(editable.body.revision, 0, page);
     assert.equal((await call(accepted, get(page, 'edit'))).status, 403, page);
-    assert.equal((await call(anonymous, get(page))).status, memberRoutes.includes(page) || page === 'admin' ? 401 : 200, page);
-    assert.equal((await call(accepted, get(page))).status, page === 'admin' ? 403 : 200, page);
+    assert.equal((await call(anonymous, get(page))).status, retired.includes(page) ? 404 : memberRoutes.includes(page) || page === 'admin' ? 401 : 200, page);
+    assert.equal((await call(accepted, get(page))).status, retired.includes(page) ? 404 : page === 'admin' ? 403 : 200, page);
   }
 });
 
@@ -207,6 +208,17 @@ test('Account serves the editorial guidance for the reader’s own state', async
 test('saved Account content upgrades old folder guidance while preserving other edits', async () => {
   const copy = structuredClone(initialContent.account);
   copy.pageHeading.title = 'Custom Account title';
+  delete copy.pendingAccount.applicationHeading;
+  delete copy.pendingAccount.applicationInstructions;
+  delete copy.pendingAccount.applicationNewTab;
+  delete copy.pendingAccount.reviewInstructions;
+  delete copy.acceptedStatus.emailHeading;
+  delete copy.acceptedStatus.emailInstructions;
+  copy.acceptedStatus.hrefJoinEbsDiscord = 'https://discord.gg/CustomInvite';
+  copy.acceptedAccount.hrefCoding = 'datascience.html';
+  copy.acceptedAccount.coding = 'Coding';
+  copy.participantHelp.whereDoIFindMyResearch.hrefResources = 'resources.html';
+  copy.participantHelp.whereDoIFindMyResearch.resources = 'Resources';
   copy.participantHelp.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith = 'Open your folder above.';
   delete copy.participantHelp.researchDocumentAccess;
   copy.participantHelp.howDoICreateOpenMy = {
@@ -222,13 +234,33 @@ test('saved Account content upgrades old folder guidance while preserving other 
   const { status, body } = await call(reader, get('account'));
   assert.equal(status, 200);
   assert.equal(body.content.pageHeading.title, 'Custom Account title');
+  assert.equal(body.content.acceptedStatus.emailHeading, 'Check your acceptance email');
+  assert.equal(body.content.acceptedStatus.hrefJoinEbsDiscord, 'https://discord.gg/CustomInvite');
+  assert.equal(body.content.acceptedAccount.hrefCoding, undefined);
+  const pending = await call(api({ actor: 'user_pending', store }).handler, get('account'));
+  assert.equal(pending.body.content.pendingAccount.applicationHeading, 'Submit your student application');
   const help = body.content.participantHelp;
+  assert.equal(help.whereDoIFindMyResearch.hrefResources, undefined);
   assert.equal(help.researchDocumentAccess.hrefContactUs, 'faq.html#contact');
   assert.equal(help.researchDocumentAccess.contactUs, 'Ask the organizers');
   assert.doesNotMatch(JSON.stringify(help), /[Cc]reate my research folder|[Oo]pen your folder above/);
   const team = api({ actor: 'user_team', store }).handler;
   assert.equal((await call(team, get('account', 'edit'))).status, 200);
   assert.equal((await call(team, post('account', 'restore', { revision: 2, version: 2 }))).status, 200);
+});
+
+test('saved Student research destinations are updated when the target is retired', async () => {
+  const store = memoryStore();
+  const editor = { id: 'user_team', name: 'Ada Team' };
+  const content = structuredClone(initialContent.researchers);
+  content.registration.secondaryPage = 'rstudio.html';
+  content.registration.secondaryLabel = 'Browse R lessons';
+  await store.saveDraft('researchers', 0, content, editor);
+  await store.publish('researchers', 1, editor);
+  const { body, status } = await call(api({ store }).handler, get('researchers'));
+  assert.equal(status, 200);
+  assert.equal(body.content.registration.secondaryPage, 'datasets.html');
+  assert.equal(body.content.registration.secondaryLabel, 'Browse the Dataset library');
 });
 
 test('the schedule editor can start from the current feed and publishing supersedes it', async () => {
@@ -291,8 +323,8 @@ test('Student research is public, member pages require Accepted, and editing req
     const expected = (allowed) => actor === null ? 401 : allowed ? 200 : 403;
     const memberRead = await call(handler, get(pages.member));
     assert.equal(memberRead.status, expected(actor === 'user_accepted'));
-    if (memberRead.status === 200) assert.deepEqual(Object.keys(memberRead.body), ['content']);
-    else assert.ok(!JSON.stringify(memberRead.body).includes('Example posters'));
+    if (memberRead.status === 200) assert.deepEqual(Object.keys(memberRead.body), ['content', 'published']);
+    else assert.equal(memberRead.body.content, undefined);
     const team = actor === 'user_team';
     for (const request of [get(pages.public, 'edit'), get(pages.member, 'edit'), get(pages.public, 'history')]) {
       const result = await call(handler, request);
@@ -338,7 +370,7 @@ test('requests are validated before any content is read or written', async () =>
 test('before storage is enabled readers get initial content and editing explains setup', async () => {
   const { handler, calls } = api({ actor: 'user_accepted', enabled: false, store: new Error('not configured') });
   assert.deepEqual((await call(handler, get(pages.public))).body.content, initialContent.researchers);
-  assert.deepEqual((await call(handler, get(pages.member))).body.content, initialContent.resources);
+  assert.deepEqual((await call(handler, get(pages.member))).body.content, initialContent.events);
   assert.equal(calls.store, 0);
   const team = api({ actor: 'user_team', enabled: false, store: new Error('not configured') });
   const edit = await call(team.handler, get(pages.public, 'edit'));

@@ -48,7 +48,6 @@ export const toolGuides: ToolGuide[] = [
       { label: 'Open esquisse online', url: 'https://dreamrs.shinyapps.io/esquisse/' },
       { label: 'esquisse documentation', url: 'https://dreamrs.github.io/esquisse/' },
       { label: 'Get started with esquisse', url: 'https://dreamrs.github.io/esquisse/articles/get-started.html' },
-      { label: 'EBS R / RStudio lessons', url: 'rstudio.html' },
     ],
   },
   {

@@ -14,11 +14,6 @@ function learningPage(load: () => Promise<{ default: ComponentType }>) {
 }
 const pages = {
   'events.html': learningPage(() => import('./pages/events')),
-  'resources.html': learningPage(() => import('./pages/resources')),
-  'datascience.html': learningPage(() => import('./pages/datascience')),
-  'python.html': learningPage(() => import('./pages/python')),
-  'rstudio.html': learningPage(() => import('./pages/rstudio')),
-  'opensource.html': learningPage(() => import('./pages/opensource')),
   'datasets.html': learningPage(() => import('./pages/datasets')),
 };
 export function ProtectedPage({ page }: { page: string }) {

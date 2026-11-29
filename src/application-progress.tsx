@@ -39,14 +39,20 @@ function SubmissionCheck({ userId }: { userId: string }) {
   </div>;
 }
 
-export function ApplicationProgress({ children, account = false, submissionNote, approvalNote }: {
+export function ApplicationSubmissionCheck() {
+  const { status, access, userId } = useContext(AuthContext);
+  const preview = usePageCopyState()?.preview;
+  if (status !== 'signed-in' || access === 'accepted') return null;
+  if (preview) return <p className="small">I submitted my form · Self-reported</p>;
+  return userId ? <SubmissionCheck key={userId} userId={userId} /> : null;
+}
+
+export function ApplicationProgress({ children, submissionNote, approvalNote }: {
   children: ReactNode;
-  account?: boolean;
   submissionNote?: string;
   approvalNote?: string;
 }) {
-  const { status, access, userId, signIn, signUp } = useContext(AuthContext);
-  const preview = usePageCopyState()?.preview;
+  const { status, access, signIn, signUp } = useContext(AuthContext);
   const signedIn = status === 'signed-in';
   const accepted = signedIn && access === 'accepted';
   return <section className="application-progress registration-focus" aria-labelledby="application-progress-title">
@@ -64,11 +70,10 @@ export function ApplicationProgress({ children, account = false, submissionNote,
       <li><strong>Submit the Google Form</strong>
         <p>{submissionNote ?? 'Use the same email address as your EBS account.'}</p>
         {signedIn && children}
-        {signedIn && !accepted && userId && !preview && <SubmissionCheck key={userId} userId={userId} />}
-        {signedIn && !accepted && preview && <p className="small">I submitted my form · Self-reported</p>}
+        <ApplicationSubmissionCheck />
       </li>
       <li><strong>Check EBS approval</strong>
-        {accepted ? <p>Accepted</p> : <p>{account ? 'Use Check approval status above after the EBS team reviews your application.' : <>After the EBS team reviews your application, check your approval status in <a href="account.html">Account</a>.</>}</p>}
+        {accepted ? <p>Accepted</p> : <p>After the EBS team reviews your application, check your approval status in <a href="account.html">Account</a>.</p>}
         {approvalNote && <p>{approvalNote}</p>}
       </li>
     </ol>

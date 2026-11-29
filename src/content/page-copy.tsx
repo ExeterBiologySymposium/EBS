@@ -5,6 +5,7 @@ import { ContentRequestError, contentRequest } from './api';
 import { initialFields, type Field, type Value } from './fields';
 import { urlProblem, type UrlPurpose } from './urls';
 import { editorialPages, type EditorialPage } from './pages';
+import { isRetiredReaderLink } from '../access-policy';
 
 type CopyState = { page: EditorialPage; content: Record<string, unknown>; published: boolean; preview: boolean; workspace?: string };
 const CopyContext = createContext<CopyState | null>(null);
@@ -42,7 +43,7 @@ export function EditorialPreview({ page, content, workspace, children }: { page:
 
 /** Values passed to DOM URL attributes always go through the same policy as an editor save. */
 export function safeCopyUrl(value: string, purpose: UrlPurpose = 'link') {
-  return urlProblem(value, purpose) ? undefined : value;
+  return urlProblem(value, purpose) || (purpose === 'link' && isRetiredReaderLink(value)) ? undefined : value;
 }
 
 type ReaderCopy = Pick<CopyState, 'content' | 'published'>;

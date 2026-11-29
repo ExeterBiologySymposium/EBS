@@ -21,6 +21,31 @@
       "source": "/volunteer-signup.html",
       "destination": "/judges.html",
       "permanent": true
+    },
+    {
+      "source": "/resources.html",
+      "destination": "/account.html",
+      "permanent": false
+    },
+    {
+      "source": "/datascience.html",
+      "destination": "/account.html",
+      "permanent": true
+    },
+    {
+      "source": "/python.html",
+      "destination": "/account.html",
+      "permanent": false
+    },
+    {
+      "source": "/rstudio.html",
+      "destination": "/account.html",
+      "permanent": false
+    },
+    {
+      "source": "/opensource.html",
+      "destination": "/account.html",
+      "permanent": false
     }
   ]
 }
