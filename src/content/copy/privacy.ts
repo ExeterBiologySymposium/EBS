@@ -41,7 +41,7 @@ export const definition = group("privacy", {
   }),
   whereInformationComesFrom: group("Where information comes from", {
     title: copy("Section title", "Where information comes from"),
-    weReceiveInformationDirectlyFromFrom: copy("Text · We receive information directly from you, from a parent or…", "We receive information directly from you, from a parent or guardian or school representative acting with appropriate authority, from your use of the website, and from services you choose to use with EBS. For example, a linked sign-in provider can supply account information, and your Google account email is used to share a research folder when that feature is available.", {"multiline":true}),
+    weReceiveInformationDirectlyFromFrom: copy("Text · We receive information directly from you, from a parent or…", "We receive information directly from you, from a parent or guardian or school representative acting with appropriate authority, from your use of the website, and from services you choose to use with EBS. For example, a linked sign-in provider can supply account information, and the EBS team may use your Google account email to share your research document.", {"multiline":true}),
     applicationFormsResearchToolsLinksUse: copy("Text · The application forms, research tools, and links you use may…", "The application forms, research tools, and links you use may collect different information. Review their instructions and privacy information before submitting data."),
   }),
   howWeUseInformation: group("How we use information", {
@@ -50,7 +50,7 @@ export const definition = group("privacy", {
     respondQuestionsCommunicateAboutEbs: copy("Text · Respond to questions and communicate about EBS.", "Respond to questions and communicate about EBS."),
     processApplicationsManageAccountsDetermineAccess: copy("Text · Process applications, manage accounts, and determine access to…", "Process applications, manage accounts, and determine access to restricted resources and events."),
     provideLearningResourcesResearchGuidanceProject: copy("Text · Provide learning resources, research guidance, project review,…", "Provide learning resources, research guidance, project review, judging, and feedback."),
-    createManageResearchFoldersWhereThat: copy("Text · Create and manage research folders where that feature is…", "Create and manage research folders where that feature is available."),
+    createManageResearchFoldersWhereThat: copy("Text · Create and manage research folders where that feature is…", "Assign and manage links to participant research documents."),
     coordinatePresentationsAttendanceChaperoneArrangementsProgram: copy("Text · Coordinate presentations, attendance, chaperone arrangements,…", "Coordinate presentations, attendance, chaperone arrangements, and program logistics."),
     maintainWebsiteUnderstandItsUseDiagnose: copy("Text · Maintain the website, understand its use, diagnose problems, and…", "Maintain the website, understand its use, diagnose problems, and prevent fraud or misuse."),
     addressSafetyConcernsEnforceParticipationRequirements: copy("Text · Address safety concerns, enforce participation requirements, and…", "Address safety concerns, enforce participation requirements, and meet applicable legal obligations."),
@@ -75,7 +75,7 @@ export const definition = group("privacy", {
     websiteHostingRequestHandlingAnalyticsPerformance: copy("Text · Vercel: website hosting, request handling, analytics, and…", "website hosting, request handling, analytics, and performance measurement. See"),
     vercelSPrivacyNotice: copy("Link text · Vercel's Privacy Notice", "Vercel's Privacy Notice"),
     neon: copy("Text · Neon:", "Neon:"),
-    storageRecordsConnectingAnAcceptedParticipant: copy("Text · Neon: storage of the records connecting an accepted…", "storage of the records connecting an accepted participant's account to their research folder, when the folder feature is enabled. See"),
+    storageRecordsConnectingAnAcceptedParticipant: copy("Text · Neon: storage of the records connecting an accepted…", "storage of website administration records, including earlier research folder assignments. See"),
     neonSPrivacyPolicy: copy("Link text · Neon's Privacy Policy", "Neon's Privacy Policy"),
     appwrite: copy("Text · Appwrite:", "Appwrite:"),
     deliveryScheduleSessionInformationWhichCan: copy("Text · Appwrite: delivery of schedule and session information, which…", "delivery of schedule and session information, which can involve requests from your browser. See"),
@@ -90,11 +90,11 @@ export const definition = group("privacy", {
     destinationNeonSPrivacyPolicy: url("Link destination · Neon's Privacy Policy", "https://neon.com/privacy-policy", "link"),
     destinationAppwriteSPrivacyPolicy: url("Link destination · Appwrite's Privacy Policy", "https://appwrite.io/privacy", "link"),
   }),
-  researchFoldersGoogleAccounts: group("Research folders and Google accounts", {
-    title: copy("Section title", "Research folders and Google accounts"),
-    whenEnabledResearchFolderFeatureUses: copy("Text · When enabled, the research-folder feature uses the verified…", "When enabled, the research-folder feature uses the verified email of a Google account linked to your EBS sign-in to share a folder and a starter document. Files are created under an EBS-controlled Google account. The participant and authorized EBS team members can access that folder; the feature does not automatically give other participants access or make it public.", {"multiline":true}),
-    supportingDatabaseStoresEbsAccountIdentifier: copy("Text · The supporting database stores your EBS account identifier,…", "The supporting database stores your EBS account identifier, recipient email, folder and document identifiers, and records needed to prepare and recover the folder. Your research content is held in Google Drive, rather than copied into that mapping database by this feature.", {"multiline":true}),
-    linkingGoogleSignAccountThisFeature: copy("Text · Linking a Google sign-in account for this feature does not…", "Linking a Google sign-in account for this feature does not require you to give EBS access to all the files in your own Google Drive. Files you put into the EBS folder are accessible under that folder's sharing permissions. Changes made separately in Google Drive can affect who can see them.", {"multiline":true}),
+  researchFoldersGoogleAccounts: group("Research documents and Google accounts", {
+    title: copy("Section title", "Research documents and Google accounts"),
+    whenEnabledResearchFolderFeatureUses: copy("Text · When enabled, the research-folder feature uses the verified…", "The EBS team can assign a research document link to your accepted account. The link appears in your EBS Account while your account is accepted and the link is assigned.", {"multiline":true}),
+    supportingDatabaseStoresEbsAccountIdentifier: copy("Text · The supporting database stores your EBS account identifier,…", "Clerk stores assigned document links in private account records. Earlier folder assignments can include recipient emails and file identifiers stored in Neon.", {"multiline":true}),
+    linkingGoogleSignAccountThisFeature: copy("Text · Linking a Google sign-in account for this feature does not…", "Google Drive permissions determine who can open a Google document and see the files shared there.", {"multiline":true}),
     deletingAnAccountUnlinkingGoogleOr: copy("Text · Deleting an account, unlinking Google, or losing website…", "Deleting an account, unlinking Google, or losing website approval does not automatically remove existing files or revoke Drive permissions. Contact the team about those changes and any related privacy request.", {"multiline":true}),
   }),
   presentationsPublicMaterialsRecordings: group("Presentations, public materials, and recordings", {

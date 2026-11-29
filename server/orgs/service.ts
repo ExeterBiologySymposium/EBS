@@ -223,14 +223,6 @@ export function createOrganizationService({ store, gateway, config }: { store: O
       }
       return paginate([...users.values()].filter(user => user[group]).sort((a, b) => b.joinedAt - a.joinedAt || a.userId.localeCompare(b.userId)), 'members:' + group, cursor);
     },
-    async folderRoster() {
-      const rows = (await pools()).filter(row => row.state === 'ready' && row.kind === 'accepted');
-      const participants = new Map<string, { userId: string; identifier: string }>();
-      for (const { members } of await poolMembers(rows)) {
-        for (const { userId, identifier } of members) participants.set(userId, { userId, identifier });
-      }
-      return [...participants.values()];
-    },
     async listInvitations(cursor?: string | null) {
       const map = new Map<string, { id: string; email: string; destination: Destination; createdAt: number; expiresAt: number }>();
       for (const invitation of (await allInvitations()).sort((a, b) => a.destination === b.destination ? b.createdAt - a.createdAt : a.destination === 'accepted' ? -1 : 1)) {

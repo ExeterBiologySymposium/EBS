@@ -1,16 +1,25 @@
-# Participant research folders — personal EBS Google account
+# Participant research documents
 
-Accepted participants use **Account → Create my research folder** to create one personal folder and a copy of the research document template. The personal EBS Google account owns these resources in My Drive. Staff inherit access from the parent folder; the app adds only the participant's specific Google email to their child folder. It never shares the parent with participants or enables public links, and it does not send invitation emails.
+## Bulk assignment
 
-When staff approve an existing account in **Admin → Participants**, the website also tries to create its research folder and starter document. The student can open them in Account when ready. Folder setup reuses existing assignments and requires one verified linked Google account for generated folders. Approval still grants member access if setup needs follow-up. Staff can retry from **Accepted** or the student can complete setup in Account after linking Google.
+Open [EBS Admin](https://www.exeterbiosymposium.page/admin.html) → **Participants → Accepted → Bulk assign research documents**. Paste a two-column Markdown table or copy two spreadsheet columns, with the participant's name or EBS account email in the first column and the full document URL in the second. Select **Preview matches**, review the listed accounts, then select **Save matched links**.
 
-EBS Team members can assign a different folder in **Admin → Accepted → Research folder link** on the participant’s row. Paste an HTTP or HTTPS URL, save it, and grant the participant access on the linked service. **Account → Open my folder** uses this link without Google setup. To return to the generated folder and starter document, save the field empty. Custom links are stored in private Clerk user metadata and work independently of the Drive configuration.
+Rows marked `n/a` or missing a URL are skipped. Correct a name that appears ambiguous or unmatched by using the participant's EBS account email. Saving replaces existing assignments for matched rows. The import reports failed saves and lets you retry those separately.
 
-To provision folders in bulk, go to **Admin → Participants → Accepted** and select **Create Google Drive folders**. The run covers all Accepted pages and uses each participant's verified linked Google account. Keep the Accepted view open until it finishes. Staff can review follow-up reasons after the run and rerun the action to pick up accounts that have since linked Google or recover from temporary failures. Existing generated folders and custom links are reused. Participants can open their folder and starter document from Account after creation. No invitation emails are sent by the action.
+## Individual assignment
 
-## Current status
+1. In [EBS Admin](https://www.exeterbiosymposium.page/admin.html), open **Participants → Accepted** and find the participant's account.
+2. Open **Research document link** on their row. Paste the full document URL, including any selected tab or heading, and choose **Save document link**.
+3. Grant the participant access in Google Docs. In their EBS Account, the participant can use **Open research document** once the link has been saved.
+4. To remove the link from Account, clear the field and save. To revoke access to the document itself, update its Google Docs sharing permissions.
 
-The local implementation now uses owner-authorized OAuth instead of a service account. No live owner consent, Google file/permission changes, hosted Neon setup, or deployment was performed during implementation. Live setup and verification are still required. Neon records/schema and the Account UI are retained.
+Links are stored in private Clerk metadata. Accepted members see only their own assigned link. Approving an account grants access to member resources. Assign the document separately.
+
+The existing endpoints remain **GET /api/participant-folder** for a participant's assignment and **GET/POST /api/team-admin** with `action=folder-link` for Team assignment. The participant endpoint is read-only. Both endpoints check current access and send private, no-store responses.
+
+## Legacy Google Drive folder records
+
+The sections below document the retired provisioning system for reference when maintaining existing files and records. Account now displays only the admin-assigned link. The following setup steps applied to the legacy system.
 
 ## 1. Prepare the owner folder and template
 
@@ -113,18 +122,6 @@ If no tagged copy can be found after an uncertain request, the UI asks for staff
 
 Transient permission failures retain the folder/document IDs and retry the sharing step. A changed linked Google account stops automatic sharing; staff must review and update/revoke existing permissions before changing the stored recipient. Deleted or moved existing folders/documents are not silently replaced.
 
-## Revocation
+## Existing file permissions
 
-Removing a participant from Clerk Accepted blocks the website feature on subsequent requests. It **does not revoke Google access** already granted. To revoke it, remove that participant's direct permission from their folder in Drive and check for any separately granted document permissions. Retain or archive research according to EBS policy. Automatic Google revocation is outside this feature.
-
-## Verification and release
-
-Run `npm run test:org-admin` and `npm run build`, then follow the preview checks in [member-access.md](member-access.md). To exercise the bulk action locally with fake providers, start `node scripts/org-browser-fixture.mjs` and open its Admin page.
-
-Before deployment approval, test an authorized preview with disposable Google resources and identities: anonymous/Pending denial, Accepted creation, reload/retry, simultaneous tabs, direct Drive access by the recipient, denial for another participant, staff access, external-domain restrictions, account linking, and a hosted Neon connection. Inspect the actual ACLs on both folder and document. Live Google and hosted database verification remain required before describing this feature as operational.
-
-## API
-
-`GET /api/participant-folder` reads the signed-in participant's saved state. `POST` returns their assigned link or creates or resumes a generated folder and requires an exact same-origin Origin header. Both independently verify current Accepted membership and use the session user ID. For generated folders, both resolve the Google identity server-side. All responses are private/no-store and errors contain a generic state.
-
-EBS Team members use `GET /api/team-admin?action=folder-roster` to load a deduplicated Accepted roster and a same-origin JSON `POST /api/team-admin` with `action: 'create-folder'` and the participant's `userId` to provision one folder. Each request checks current Team access and each write checks that the target is still Accepted. Results report each provisioning state without returning Drive links or linked Google addresses.
+Removing Accepted status blocks access through the EBS website on subsequent requests. To revoke existing access in Google Drive, remove the participant’s permission from the folder and check any separately shared documents.

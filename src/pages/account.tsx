@@ -48,7 +48,7 @@ export default function AccountPage() {
       </details>
     </div></section>}
     {accepted && <>
-      <Suspense fallback={<section className="section"><div className="shell" role="status">Loading your research folder…</div></section>}>{preview ? <ParticipantHelp /> : <AcceptedAccount />}</Suspense>
+      <Suspense fallback={<section className="section"><div className="shell" role="status">Loading participant help…</div></section>}>{preview ? <ParticipantHelp /> : <AcceptedAccount />}</Suspense>
       <section className="section account-destinations"><div className="shell"><h2>{editorial.acceptedAccount.exploreEbs}</h2><div className="account-destination-links">
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefResources)}>{editorial.acceptedAccount.resources}</a>
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefCoding)}>{editorial.acceptedAccount.coding}</a>

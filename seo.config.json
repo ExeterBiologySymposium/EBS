@@ -309,7 +309,7 @@
     },
     "account.html": {
       "title": "Your Account and Approval Status \u2014 EBS",
-      "description": "Check your EBS approval status and get application help. Accepted participants can create a research folder and find research, resource, and presentation guidance.",
+      "description": "Check your EBS approval status and get application help. Accepted participants can open their assigned research document and find resource and presentation guidance.",
       "terms": [],
       "noindex": true,
       "lastmod": "2026-10-31"
@@ -331,7 +331,7 @@
     },
     "terms.html": {
       "title": "Terms of Use \u2014 Exeter Biology Symposium",
-      "description": "Read EBS terms on participation, adult supervision, research integrity and ownership, accounts, research folders, and use of symposium resources.",
+      "description": "Read EBS terms on participation, adult supervision, research integrity and ownership, accounts, research documents, and use of symposium resources.",
       "terms": [
         "EBS research ownership"
       ],
@@ -339,7 +339,7 @@
     },
     "privacy.html": {
       "title": "Privacy Notice \u2014 Exeter Biology Symposium",
-      "description": "Learn how EBS handles account and application information, contact messages, research folders, and website data, including hosting and analytics.",
+      "description": "Learn how EBS handles account and application information, contact messages, research documents, and website data, including hosting and analytics.",
       "terms": [
         "Exeter Biology Symposium privacy notice"
       ],

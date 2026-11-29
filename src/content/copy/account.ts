@@ -35,7 +35,7 @@ export const definition = group("account", {
     message: copy('Approval status', 'Your account is pending approval. The EBS team will review your account before granting access to research tools and events.'),
     whileWait: copy("Heading · While you wait", "While you wait"),
     whyMyAccountPending: copy("Question · Why is my account Pending?", "Why is my account Pending?"),
-    ebsTeamReviewsApplicationsBeforeApproving: copy("Text · The EBS team reviews applications before approving accounts.…", "The EBS team reviews applications before approving accounts. Signing in or submitting a form does not automatically unlock research folders, Events, or member resources."),
+    ebsTeamReviewsApplicationsBeforeApproving: copy("Text · The EBS team reviews applications before approving accounts.…", "The EBS team reviews applications before approving accounts. Signing in or submitting a form does not automatically unlock research documents, Events, or member resources."),
     haveICompletedMyApplication: copy("Question · Have I completed my application?", "Have I completed my application?"),
     creatingAnAccountOnlyFirstStep: copy("Text · Creating an account is only the first step. Each researcher must…", "Creating an account is only the first step. Each researcher must also submit the Google Form on"),
     hrefStudentRegistration: url("Link destination · Student registration", "student-signup.html", "link"),

@@ -1,4 +1,4 @@
-import { editorFields, type Field } from '../../src/content/fields.js';
+import { editorFields, initialFields, type Field } from '../../src/content/fields.js';
 import { editorialDefinitions } from './defaults.js';
 import { privateHeaders } from '../access.js';
 import {
@@ -79,9 +79,32 @@ export function createContentHandlers(deps: ContentDependencies) {
     }
     return initial.get(page)!;
   };
+  // Upgrade saved Account copy as it is read, including drafts and archived versions.
+  const validateStored = (page: PageKey, value: unknown) => {
+    if (page === 'account' && value && typeof value === 'object' && 'participantHelp' in value) {
+      const help = value.participantHelp;
+      if (help && typeof help === 'object' && 'howDoICreateOpenMy' in help && !('researchDocumentAccess' in help)
+        && 'whereDoIFindMyResearch' in help && help.whereDoIFindMyResearch && typeof help.whereDoIFindMyResearch === 'object') {
+        const { howDoICreateOpenMy: legacy, whereDoIFindMyResearch, ...otherHelp } = help;
+        const defaults = initialFields(editorialDefinitions.account.fields.participantHelp);
+        const contact = legacy && typeof legacy === 'object' ? {
+          ...('hrefContactUs' in legacy ? { hrefContactUs: legacy.hrefContactUs } : {}),
+          ...('contactUs' in legacy ? { contactUs: legacy.contactUs } : {}),
+        } : {};
+        value = { ...value, participantHelp: { ...otherHelp,
+          researchDocumentAccess: { ...defaults.researchDocumentAccess, ...contact },
+          whereDoIFindMyResearch: {
+            ...whereDoIFindMyResearch,
+            openFolderAboveMaterialsSharedWith: defaults.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith,
+          },
+        } };
+      }
+    }
+    return validatePageContent(page, value, definition(page));
+  };
   const stored = (page: PageKey, value: unknown, schemaVersion: number | null) => {
     if (schemaVersion !== CONTENT_SCHEMA_VERSION) throw problem('unavailable', 503);
-    try { return validatePageContent(page, value, definition(page)); } catch { throw problem('unavailable', 503); }
+    try { return validateStored(page, value); } catch { throw problem('unavailable', 503); }
   };
   // A publication never changes once made, so its validated form is reused while it stays live.
   const live = new Map<PageKey, { revision: number; content: PageContent }>();
@@ -196,7 +219,7 @@ export function createContentHandlers(deps: ContentDependencies) {
     if (!entry) throw problem('not-found', 404);
     if (entry.schemaVersion !== CONTENT_SCHEMA_VERSION) throw problem('old-version', 409);
     let content: PageContent;
-    try { content = validatePageContent(page, entry.content, definition(page)); } catch { throw problem('old-version', 409); }
+    try { content = validateStored(page, entry.content); } catch { throw problem('old-version', 409); }
     const row = await store.saveDraft(page, expected, content, await actor(userId!));
     if (!row) throw await conflict();
     return respond(200, await editView(page, row));

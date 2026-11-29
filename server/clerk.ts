@@ -1,7 +1,6 @@
 import { authenticateClerk, clerkConfiguration } from './clerk-config.js';
 import { organizationRuntime } from './orgs/runtime.js';
 import type { AccessDependencies, Membership } from './access.js';
-import { googleRecipient } from './participant-folders.js';
 import { validFolderLink } from '../src/folder-link.js';
 
 async function membership(userId: string): Promise<Membership> {
@@ -47,9 +46,3 @@ export const participantFolderLinks = {
     await client.users.updateUserMetadata(userId, { privateMetadata: { [folderLinkKey]: folderUrl } });
   },
 };
-
-export async function participantFolderSettings(userId: string) {
-  const user = await folderUser(userId);
-  const customUrl = validFolderLink(user.privateMetadata?.[folderLinkKey]);
-  return { customUrl, googleEmail: customUrl ? null : googleRecipient(user) };
-}

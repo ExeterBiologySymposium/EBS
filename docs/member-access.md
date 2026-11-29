@@ -51,10 +51,10 @@ Run `npm run typecheck` and `npm run build`. The earlier sitewide test suites we
 
 ## Account, Contact, and Events
 
-Signed-in visitors use **Account**, with pending approval and accepted views at the same `/account.html` URL. `/register.html` redirects authenticated visitors to Account; anonymous visitors retain registration. Pending Account views contain approval, profile, and Contact controls without registration links or research-folder/event actions. Accepted Account views include the existing [research-folder integration](participant-folders.md), learning links, and Events.
+Signed-in visitors use **Account**, with pending approval and accepted views at the same `/account.html` URL. `/register.html` redirects authenticated visitors to Account; anonymous visitors retain registration. Pending Account views contain approval, profile, and Contact controls without registration links or research document or event actions. Accepted Account views include [admin-assigned research document links](participant-folders.md), learning links, and Events.
 
 Contact is a public page reusing the existing CAPTCHA-protected form; the FAQ contact anchor remains available. Events HTML, lazy content, and poster are protected server-side for Accepted members, and event content is excluded from public prerendering and JavaScript. Account/Events are noindex and excluded from the sitemap. Account/Register responses are private/no-store.
 
 Verify Account, Contact, and Events behavior in an authorized live preview, including pending and accepted membership states, navigation, and CAPTCHA submission.
 
-Research-folder Google operations now use owner-authorized OAuth for the personal EBS My Drive account. Follow the updated [folder setup guide](participant-folders.md); earlier Workspace/service-account instructions are superseded.
+Staff assign research document links from the EBS Admin Accepted roster. See the [assignment guide](participant-folders.md).

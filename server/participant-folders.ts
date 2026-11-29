@@ -1,4 +1,5 @@
 import { privateHeaders, type AccessDependencies } from './access.js';
+import { validFolderLink } from '../src/folder-link.js';
 
 export interface FolderRecord {
   userId: string;
@@ -31,19 +32,6 @@ export type FolderResult = {
   folderUrl?: string;
   documentUrl?: string;
 };
-export type FolderDependencies = {
-  participant(userId: string): Promise<{ customUrl: string | null; googleEmail: string | null }>;
-  googleFolder(): { store: FolderStore; drive: ParticipantDrive };
-};
-
-export function googleRecipient(user: { externalAccounts: { provider: string; emailAddress: string; verification: { status: string } | null }[] }): string | null {
-  const emails = [...new Set(user.externalAccounts
-    .filter(account => ['google', 'oauth_google'].includes(account.provider) && account.verification?.status === 'verified')
-    .map(account => account.emailAddress.trim().toLowerCase())
-    .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
-  // Multiple Google accounts need staff review rather than guessing a recipient.
-  return emails.length === 1 ? emails[0] : null;
-}
 function result(row: FolderRecord | null, email: string): FolderResult {
   if (!row) return { state: 'empty' };
   if (row.email !== email) return { state: 'identity-changed' };
@@ -85,25 +73,25 @@ export async function provisionFolder(userId: string, email: string, store: Fold
     await store.release(userId, claim);
   }
 }
-export function createFolderHandlers(dependencies: Pick<AccessDependencies, 'authenticate' | 'membership'> & FolderDependencies) {
+export type ResearchDocumentResult =
+  | { state: 'custom'; folderUrl: string }
+  | { state: 'empty' | 'unavailable' | 'signed-out' | 'forbidden' };
+
+export function createFolderHandlers(dependencies: Pick<AccessDependencies, 'authenticate' | 'membership'> & {
+  getLink(userId: string): Promise<string | null>;
+}) {
   return { async fetch(request: Request): Promise<Response> {
-    const respond = (status: number, value: FolderResult) => Response.json(value, { status, headers: privateHeaders });
-    if (!['GET', 'POST'].includes(request.method)) return respond(405, { state: 'unavailable' });
-    if (request.method === 'POST' && request.headers.get('origin') !== new URL(request.url).origin) return respond(403, { state: 'forbidden' });
+    const respond = (status: number, value: ResearchDocumentResult) => Response.json(value, { status, headers: privateHeaders });
+    if (request.method !== 'GET') {
+      return Response.json({ state: 'method-not-allowed' }, { status: 405, headers: { ...privateHeaders, Allow: 'GET' } });
+    }
     try {
       const userId = await dependencies.authenticate(request);
       if (!userId) return respond(401, { state: 'signed-out' });
       if (await dependencies.membership(userId) !== 'accepted') return respond(403, { state: 'forbidden' });
-      const { customUrl, googleEmail: email } = await dependencies.participant(userId);
-      if (customUrl) return respond(200, { state: 'custom', folderUrl: customUrl });
-      const { store, drive } = dependencies.googleFolder();
-      if (!email) return respond(409, { state: 'link-google' });
-      const value = request.method === 'GET'
-        ? result(await store.get(userId), email)
-        : await provisionFolder(userId, email, store, drive);
-      return respond(value.state === 'processing' ? 202 : value.state === 'needs-review' || value.state === 'identity-changed' ? 409 : 200, value);
+      const folderUrl = validFolderLink(await dependencies.getLink(userId));
+      return respond(200, folderUrl ? { state: 'custom', folderUrl } : { state: 'empty' });
     } catch {
-      // Upstream errors can contain tokens, SQL, email addresses, or private file IDs.
       return respond(503, { state: 'unavailable' });
     }
   } };

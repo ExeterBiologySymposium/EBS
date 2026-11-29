@@ -39,8 +39,8 @@ try {
     const accepted = await renderAccount('signed-in', 'accepted');
     assert.match(accepted, /Participant questions/, 'Accepted members need contextual research and presentation help');
     assert.equal(answers(accepted).length, 7, 'Accepted has seven concise questions');
-    assert.match(accepted, /Create my research folder/);
-    assert.match(accepted, /Your research folder/);
+    assert.match(accepted, /How do I open my research document/);
+    assert.doesNotMatch(accepted, /Create my research folder|Link Google account/);
     assert.match(accepted, /coding resources/);
     assert.doesNotMatch(accepted, /While you wait/);
     for (const [status, access] of [['signed-out', null], ['loading', null], ['signed-in', 'checking'], ['signed-in', 'unavailable'], ['unavailable', null]]) {

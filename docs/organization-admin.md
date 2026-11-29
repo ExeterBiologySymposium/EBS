@@ -40,7 +40,7 @@ Local implementation does not apply this setup, create live organizations, send 
 3. Apply `scripts/sql/organization-pools.sql` to the existing private Neon database. Use a private server database role; no public/browser role should access these tables. The script creates only the registry/lease/journal tables and does not alter research-folder tables.
 4. Pin `EBS_ORG_INSTANCE_ID` to the reviewed value. Run the read-only report again. If the seeds still have a smaller limit, optionally increase each to 20 in the Clerk Dashboard after reviewing the report; bootstrap does not change Clerk limits.
 5. Register the seeds with `node --env-file=.env.production.local scripts/org-bootstrap.mjs --apply --confirm-instance=ins_REVIEWED_VALUE`. This explicit apply action changes only the private registry, is repeatable for the same seeds, and refuses conflicting registrations. It does not move people or create invitations.
-6. Enable `EBS_ORG_POOLS_ENABLED` and verify existing Accepted accounts, protected files and research folders before enabling `EBS_ORG_ROLLOVER_ENABLED`. Release/deploy only under the repository's authorization procedure.
+6. Enable `EBS_ORG_POOLS_ENABLED` and verify existing Accepted accounts, protected files and assigned research documents before enabling `EBS_ORG_ROLLOVER_ENABLED`. Release/deploy only under the repository's authorization procedure.
 
 **After rollover has been used, disable only `EBS_ORG_ROLLOVER_ENABLED` to stop growth.** Turning off registry-based reads would return to the legacy single Accepted ID and deny access to later Accepted groups. Keep the registry and original Drive namespace; do not reset or migrate existing folder mappings.
 

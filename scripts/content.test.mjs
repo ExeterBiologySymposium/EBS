@@ -204,6 +204,33 @@ test('Account serves the editorial guidance for the reader’s own state', async
   }
 });
 
+test('saved Account content upgrades old folder guidance while preserving other edits', async () => {
+  const copy = structuredClone(initialContent.account);
+  copy.pageHeading.title = 'Custom Account title';
+  copy.participantHelp.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith = 'Open your folder above.';
+  delete copy.participantHelp.researchDocumentAccess;
+  copy.participantHelp.howDoICreateOpenMy = {
+    createMyResearchFolder: 'Create my research folder',
+    hrefContactUs: 'faq.html#contact',
+    contactUs: 'Ask the organizers',
+  };
+  const store = memoryStore();
+  const editor = { id: 'user_team', name: 'Ada Team' };
+  await store.saveDraft('account', 0, copy, editor);
+  await store.publish('account', 1, editor);
+  const reader = api({ actor: 'user_accepted', store }).handler;
+  const { status, body } = await call(reader, get('account'));
+  assert.equal(status, 200);
+  assert.equal(body.content.pageHeading.title, 'Custom Account title');
+  const help = body.content.participantHelp;
+  assert.equal(help.researchDocumentAccess.hrefContactUs, 'faq.html#contact');
+  assert.equal(help.researchDocumentAccess.contactUs, 'Ask the organizers');
+  assert.doesNotMatch(JSON.stringify(help), /[Cc]reate my research folder|[Oo]pen your folder above/);
+  const team = api({ actor: 'user_team', store }).handler;
+  assert.equal((await call(team, get('account', 'edit'))).status, 200);
+  assert.equal((await call(team, post('account', 'restore', { revision: 2, version: 2 }))).status, 200);
+});
+
 test('the schedule editor can start from the current feed and publishing supersedes it', async () => {
   const current = structuredClone(initialContent.schedule);
   current.rows[0].event = 'Current remote opening';

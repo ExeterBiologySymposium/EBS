@@ -3,10 +3,9 @@ import { definition } from '../content/copy/admin';
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AuthContext } from '../auth';
 import { adminMessage, adminRequest, lostTeamAccess } from '../admin-api';
-import { AdminDriveFolders } from '../admin-drive-folders';
+import { AdminResearchDocumentImport } from '../admin-research-document-import';
 import { folderLinkMaxLength, validFolderLink } from '../folder-link';
 import type { Destination, Page, Result } from '../../server/orgs/types';
-import type { ParticipantAdminResult } from '../../server/orgs/handlers';
 
 const ContentEditor = lazy(() => import('../content-editor'));
 const TeamSettings = lazy(() => import('../team-organization-settings'));
@@ -22,19 +21,6 @@ function resultMessage(result: Result): string {
   if (result.state === 'already-accepted') return 'This participant is already Accepted. Their access has not been downgraded.';
   if (result.state === 'already-member') return `This participant already belongs to ${label(result.destination)}.`;
   return result.state === 'invited' ? `Invitation sent to ${label(result.destination)}. Membership begins when the invitation is accepted.` : `Added to ${label(result.destination)}${result.destination === 'accepted' ? '. EBS resource access is now granted.' : ' for review.'}`;
-}
-const folderMessages: Partial<Record<NonNullable<ParticipantAdminResult['folderState']>, string>> = {
-  ready: 'Their research folder and starter document are ready in Account.',
-  custom: 'Their assigned research folder is available in Account.',
-  'link-google': 'Ask the participant to link one verified Google account, then retry setup from Accepted.',
-  processing: 'Folder creation is already in progress. Check Account or retry setup from Accepted.',
-  'needs-review': 'Review the starter document in Drive before retrying folder setup.',
-  'identity-changed': 'Review the folder’s existing Drive access and the linked Google account before retrying.',
-  unavailable: 'Folder creation is unavailable. Retry setup from Accepted when Drive is available.',
-};
-function participantResultMessage(result: ParticipantAdminResult): string {
-  const folder = result.folderState && folderMessages[result.folderState];
-  return [resultMessage(result), folder].filter(Boolean).join(' ');
 }
 function Pagination({ page, busy, onChange }: { page: Page<unknown>; busy: boolean; onChange(cursor: string | null): void }) {
   return <div className="actions admin-pagination" aria-label="Pagination">
@@ -79,9 +65,9 @@ function AddParticipant({ revision, onChanged, onDenied }: { revision: number; o
         if (mounted.current) setLookup(value);
       } else {
         if (!open) return;
-        const value = await adminRequest<ParticipantAdminResult>('', { body: lookup.mode === 'add' ? { action: 'add', userId: lookup.userId, email: lookup.email, destination } : { action: 'invite', email: lookup.email, destination } });
+        const value = await adminRequest<Result>('', { body: lookup.mode === 'add' ? { action: 'add', userId: lookup.userId, email: lookup.email, destination } : { action: 'invite', email: lookup.email, destination } });
         if (!mounted.current) return;
-        setMessage(participantResultMessage(value));
+        setMessage(resultMessage(value));
         if (value.state === 'added' || value.state === 'invited') { setEmail(''); setLookup(null); }
         onChanged();
       }
@@ -104,7 +90,7 @@ function AddParticipant({ revision, onChanged, onDenied }: { revision: number; o
   </div></section>;
 }
 
-function FolderLinkForm({ userId, onDenied }: { userId: string; onDenied(): void }) {
+function ResearchDocumentLinkForm({ userId, onDenied }: { userId: string; onDenied(): void }) {
   const fieldId = useId();
   const [url, setUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -140,7 +126,7 @@ function FolderLinkForm({ userId, onDenied }: { userId: string; onDenied(): void
       const value = await adminRequest<{ folderUrl: string | null }>('', { body: { action: 'folder-link', userId, folderUrl } });
       if (!mounted.current) return;
       setUrl(value.folderUrl ?? '');
-      setMessage(value.folderUrl ? 'Folder link saved.' : 'Custom link cleared. Account will use the Google Drive setup.');
+      setMessage(value.folderUrl ? 'Research document link saved.' : 'Research document link removed from Account.');
     } catch (error) {
       if (!mounted.current) return;
       if (lostTeamAccess(error)) onDenied();
@@ -151,22 +137,22 @@ function FolderLinkForm({ userId, onDenied }: { userId: string; onDenied(): void
   }
 
   if (loadError) return <><p role="alert">{loadError}</p><button className="admin-refresh" type="button" onClick={() => setRetry(value => value + 1)}>Retry loading the link</button></>;
-  if (url === null) return <p role="status">Loading folder link…</p>;
+  if (url === null) return <p role="status">Loading research document link…</p>;
   return <form className="admin-invite admin-folder-form" onSubmit={save}>
-    <label htmlFor={fieldId}>Custom URL</label>
+    <label htmlFor={fieldId}>Research document URL</label>
     <input id={fieldId} type="url" value={url} onChange={event => { setUrl(event.target.value); setMessage(''); }}
       readOnly={saving} maxLength={folderLinkMaxLength} autoComplete="off" aria-describedby={`${fieldId}-hint`} />
-    <p id={`${fieldId}-hint`} className="form-hint">Grant the participant access on the linked service. Leave this field blank and save to use the Google Drive setup.</p>
-    <button className="button secondary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save folder link'}</button>
+    <p id={`${fieldId}-hint`} className="form-hint">Grant the participant access on the linked service. Save an empty field to remove the link from Account.</p>
+    <button className="button secondary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save document link'}</button>
     <p className="admin-folder-status" role="status">{message}</p>
   </form>;
 }
 
-function ParticipantFolderLink({ member, onDenied }: { member: Participant; onDenied(): void }) {
+function ParticipantResearchDocumentLink({ member, onDenied }: { member: Participant; onDenied(): void }) {
   const [opened, setOpened] = useState(false);
   return <details className="admin-folder-link" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
-    <summary>Research folder link<span className="sr-only"> for {member.identifier}</span></summary>
-    {opened && <FolderLinkForm userId={member.userId} onDenied={onDenied} />}
+    <summary>Research document link<span className="sr-only"> for {member.identifier}</span></summary>
+    {opened && <ResearchDocumentLinkForm userId={member.userId} onDenied={onDenied} />}
   </details>;
 }
 
@@ -189,19 +175,18 @@ function ParticipantList({ group, revision, onChanged, onDenied }: { group: Dest
     if (busyRef.current) return;
     busyRef.current = true; setBusy(member.userId); setMessage('');
     try {
-      const result = await adminRequest<ParticipantAdminResult>('', { body: { action: 'accept', userId: member.userId } });
+      const result = await adminRequest<Result>('', { body: { action: 'accept', userId: member.userId } });
       if (!mounted.current) return;
-      setMessage(`${member.identifier}: ${participantResultMessage(result)}`); onChanged();
+      setMessage(`${member.identifier}: ${resultMessage(result)}`); onChanged();
     } catch (reason) { if (mounted.current) { if (lostTeamAccess(reason)) onDenied(); else setMessage(`${member.identifier}: ${adminMessage(reason)}`); } }
     finally { busyRef.current = false; if (mounted.current) { setBusy(null); announcement.current?.focus(); } }
   }
   return <><h2>{label(group)} participants</h2>
-    {group === 'accepted' && <AdminDriveFolders onDenied={onDenied} />}
     <p ref={announcement} className="admin-result" role="status" aria-live="polite" tabIndex={-1}>{message}</p>
     {error ? <div role="alert"><p>{error}</p><button className="button secondary" type="button" onClick={() => setReload(value => value + 1)}>Retry participant list</button></div> : !page ? <p role="status">Loading participants…</p> : <>
       {page.data.length ? <ul className="admin-members" aria-label={`${group} participants`}>{page.data.map(member => <li key={member.userId}>
         <div className="admin-member-info"><h3>{member.name || member.identifier}</h3>{member.name && <p>{member.identifier}</p>}<p className="small">Joined {date(member.joinedAt)} · {member.accepted ? member.pending ? 'Accepted — cleanup needed' : 'Accepted' : 'Pending review'}</p>
-          {group === 'accepted' && <ParticipantFolderLink member={member} onDenied={onDenied} />}
+          {group === 'accepted' && <ParticipantResearchDocumentLink member={member} onDenied={onDenied} />}
         </div>
         {member.pending && <button className="button secondary" type="button" disabled={!!busy} aria-label={`${member.accepted ? 'Retry cleanup for' : 'Accept participant'} ${member.identifier}`} onClick={() => void accept(member)}>{busy === member.userId ? 'Saving…' : member.accepted ? 'Retry cleanup' : 'Accept participant'}</button>}
       </li>)}</ul> : <p>No {group} participants.</p>}
@@ -262,6 +247,7 @@ function AdminWorkspace({ teamOrganizationId }: { teamOrganizationId: string }) 
         <AddParticipant revision={revision} onChanged={onChanged} onDenied={onDenied} />
         <section className="section"><div className="shell">
           <div className="actions admin-views" aria-label="Participant views">{(['pending', 'accepted', 'invitations'] as const).map(value => <button key={value} type="button" className={`button ${view === value ? '' : 'secondary'}`} aria-pressed={view === value} onClick={() => setView(value)}>{value === 'invitations' ? 'Invitations' : label(value)}</button>)}</div>
+          {view === 'accepted' && <AdminResearchDocumentImport onDenied={onDenied} onSaved={onChanged} />}
           {view === 'invitations' ? <InvitationList revision={revision} onDenied={onDenied} /> : <ParticipantList key={view} group={view} revision={revision} onChanged={onChanged} onDenied={onDenied} />}
         </div></section>
       </>}

@@ -23,7 +23,7 @@ export const definition = group("faq", {
     qualificationsTimeCommitmentBriefing: copy("Text · Qualifications, time commitment, and briefing: Questions from…", "Qualifications, time commitment, and briefing:"),
     hrefQuestionsFromJudges: url("Link destination · Questions from judges", "judges.html#judge-questions", "link"),
     questionsFromJudges: copy("Link text · Questions from judges", "Questions from judges"),
-    applicationStatusResourcesFolderHelp: copy("Text · Application status, resources, and folder help: Your Account…", "Application status, resources, and folder help:"),
+    applicationStatusResourcesFolderHelp: copy("Text · Application status, resources, and research document help: Your Account…", "Application status, resources, and research document help:"),
     hrefAccountPage: url("Link destination · Your Account page", "account.html", "link"),
     accountPage: copy("Link text · Your Account page", "Your Account page"),
   }),
@@ -95,7 +95,7 @@ export const definition = group("faq", {
     ebsTeamReviewsApplicationEmailsIf: copy("Text before the Account page link", "The EBS team reviews your application. When you're approved, your"),
     hrefAccountPage: url("Link destination · Account page", "account.html", "link"),
     accountPage: copy("Link text · Account page", "Account page"),
-    acceptedAccountsCanCreateResearchFolder: copy("Text after the Account page link", " shows your access, and the team sends you a welcome email from exeterbiosymposium@gmail.com (check your spam folder if you don't see it). Accepted accounts can create a research folder and access Events and available member resources; account help explains the next steps.", {"multiline":true}),
+    acceptedAccountsCanCreateResearchFolder: copy("Text after the Account page link", " shows your access, and the team sends you a welcome email from exeterbiosymposium@gmail.com (check your spam folder if you don't see it). Accepted accounts can access Events and member resources. Your research document appears in Account after the team adds your link.", {"multiline":true}),
   }),
   stillHaveQuestion: group("Still have a question?", {
     stillHaveQuestion: copy("Heading · Still have a question?", "Still have a question?"),

@@ -9,14 +9,9 @@ export default function ParticipantHelp() {
       <p>{editorial.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefEmailSupport)}>{editorial.whereDoIFindMyResearch.emailSupport}</a>{" " + editorial.whereDoIFindMyResearch.regularOfficeHours}</p>
       <p><a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefResources)}>{editorial.whereDoIFindMyResearch.resources}</a>{" " + editorial.whereDoIFindMyResearch.containsLatestResearchMaterialsVisit + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefCoding)}>{editorial.whereDoIFindMyResearch.coding}</a>{" " + editorial.whereDoIFindMyResearch.codingResources + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefDatasetLibrary)}>{editorial.whereDoIFindMyResearch.datasetLibrary}</a>{" " + editorial.whereDoIFindMyResearch.freeDatasetsStepByStepTool}</p>
     </details>
-    <details className="disclosure" id="research-folder"><summary>{editorial.howDoICreateOpenMy.howDoICreateOpenMy}</summary>
-      <p>{editorial.howDoICreateOpenMy.ifEbsTeamSharedFolderWith + " "}<strong>{editorial.howDoICreateOpenMy.openMyFolder}</strong>{" " + editorial.howDoICreateOpenMy.aboveCreateAnEbsGoogleDrive}</p>
-      <ol>
-        <li>{editorial.howDoICreateOpenMy.entry + " "}<strong>{editorial.howDoICreateOpenMy.researchFolder}</strong>{" " + editorial.howDoICreateOpenMy.aboveSelect + " "}<strong>{editorial.howDoICreateOpenMy.linkGoogleAccount}</strong>{" " + editorial.howDoICreateOpenMy.ifPromptedLinkOneGoogleAccount + " "}<strong>{editorial.howDoICreateOpenMy.checkAgain}</strong>.</li>
-        <li>{editorial.howDoICreateOpenMy.select + " "}<strong>{editorial.howDoICreateOpenMy.createMyResearchFolder}</strong>{" " + editorial.howDoICreateOpenMy.createFolderStarterGoogleDoc}</li>
-        <li>{editorial.howDoICreateOpenMy.returnHereUse + " "}<strong>{editorial.howDoICreateOpenMy.openMyFolder2}</strong>{" " + editorial.howDoICreateOpenMy.or + " "}<strong>{editorial.howDoICreateOpenMy.openResearchDocument}</strong>{" " + editorial.howDoICreateOpenMy.wheneverNeedThem}</li>
-      </ol>
-      <p><a href={safeCopyUrl(editorial.howDoICreateOpenMy.hrefContactUs)}>{editorial.howDoICreateOpenMy.contactUs}</a>{" " + editorial.howDoICreateOpenMy.ifNeedAccessSharedFolderOr}</p>
+    <details className="disclosure" id="research-folder"><summary>{editorial.researchDocumentAccess.question}</summary>
+      <p>{editorial.researchDocumentAccess.instructions}</p>
+      <p><a href={safeCopyUrl(editorial.researchDocumentAccess.hrefContactUs)}>{editorial.researchDocumentAccess.contactUs}</a>{" " + editorial.researchDocumentAccess.help}</p>
     </details>
     <details className="disclosure" id="research-help"><summary>{editorial.howDoIChooseTopicTools.howDoIChooseTopicTools}</summary>
       <p>{editorial.howDoIChooseTopicTools.startWithSpecificBiologyQuestionCan + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefDatasetLibrary)}>{editorial.howDoIChooseTopicTools.datasetLibrary}</a>{" " + editorial.howDoIChooseTopicTools.pairsDatasets14ResearchFieldsWith + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefStudentResearch)}>{editorial.howDoIChooseTopicTools.studentResearch}</a>{" " + editorial.howDoIChooseTopicTools.projectExamplesOr + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefAskEbsTeam)}>{editorial.howDoIChooseTopicTools.askEbsTeam}</a>{" " + editorial.howDoIChooseTopicTools.helpNarrowingIdea}</p>
