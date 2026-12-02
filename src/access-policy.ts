@@ -13,7 +13,7 @@ export function normalizedPath(path: string): string {
 }
 
 export function isRetiredReaderPath(path: string): boolean {
-  return /^\/(resources|datascience|python|rstudio|opensource)(?:\.html)?\/?$/.test(normalizedPath(path));
+  return /^\/(resources|datascience|python|rstudio|opensource|projects)(?:\.html)?\/?$/.test(normalizedPath(path));
 }
 
 export function isRetiredReaderLink(href: string): boolean {

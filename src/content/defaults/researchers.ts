@@ -29,7 +29,7 @@ export const researchersInitial: ResearchContent = {
     heading: "Timeline",
     intro: "The research cycle runs from October 2026 through Symposium Day on April 25th, 2027.",
     entries: [
-      { date: "September 2026", title: "Interest Registration", description: { text: "Submit your interest via the registration form. Share your research area and any initial ideas.", links: [] } },
+      { date: "September 2026", title: "Student Registration Opens", description: { text: "Sign in and submit your individual student application.", links: [] } },
       { date: "October 2026", title: "Research Kickoff", description: { text: "Use the research document and team support to narrow your question.", links: [] } },
       { date: "October – March", title: "Active Research Period", description: { text: "Work through the research document, literature review, and data analysis at your own pace, with regular progress check-ins, ongoing email support, and office hours.", links: [] } },
       { date: "Friday, December 18, 2026", title: "Check 1: Idea and Research Plan", description: { text: "Submit your project idea and research plan. All four EBS co-heads review the submission and provide detailed written feedback for the next stage.", links: [] } },
@@ -49,7 +49,7 @@ export const researchersInitial: ResearchContent = {
   support: {
     heading: "Research support",
     body: { text: "The core of the program is a research document written by experienced high school researchers. It guides you through the entire research process, with multiple exercises in each section for different ability levels.\n\nUse your shared research document to record your work. The team regularly checks every student’s progress and suggests ways to refine their study. Work asynchronously, stay in touch by email, and use regular office hours to talk through ideas and difficulties.\n\nOnce your account is Accepted, check Account for your research document. The link appears after the EBS team assigns it. For research questions or office-hour arrangements, email exeterbiosymposium@gmail.com.", links: [{ phrase: "check Account", url: "account.html" }, { phrase: "exeterbiosymposium@gmail.com", url: "mailto:exeterbiosymposium@gmail.com" }] },
-    buttonLabel: "Register your interest",
+    buttonLabel: "Student registration",
     listHeading: "Support throughout your project",
     items: [
       "Scoping and refining your research question",
@@ -61,8 +61,8 @@ export const researchersInitial: ResearchContent = {
   },
   registration: {
     heading: "Register as a student",
-    text: "Join researchers from more than seven countries in the EBS research program. Each student registers individually; the team will follow up by email.",
-    buttonLabel: "Register Interest",
+    text: "Join researchers from more than seven countries in the EBS research program. Each student submits an individual application. The team emails approved students with next steps.",
+    buttonLabel: "Student registration",
     secondaryLabel: "Browse the Dataset library",
     secondaryPage: 'datasets.html',
   },

@@ -1,6 +1,6 @@
 export const contentPageGroups = {
   Symposium: ['index', 'about', 'team', 'schedule', 'faq', 'contact'],
-  Participation: ['register', 'student-signup', 'schools', 'judges', 'researchers', 'projects'],
+  Participation: ['register', 'student-signup', 'schools', 'judges', 'researchers'],
   'Member resources': ['events', 'datasets'],
   'Retired pages': ['resources', 'python', 'rstudio', 'opensource'],
   'Account and policies': ['account', 'accept-invitation', 'admin', 'terms', 'privacy'],
@@ -17,7 +17,6 @@ export const editorialPages = {
   'student-signup': { label: 'Student registration', route: 'student-signup.html', audience: 'public', template: 'fields' },
   schools: { label: 'Schools', route: 'schools.html', audience: 'public', template: 'fields' },
   judges: { label: 'Judges', route: 'judges.html', audience: 'public', template: 'fields' },
-  projects: { label: 'Research projects', route: 'projects.html', audience: 'public', template: 'fields' },
   events: { label: 'Events', route: 'events.html', audience: 'accepted', template: 'fields' },
   opensource: { label: 'Open Source', route: 'opensource.html', audience: 'accepted', template: 'fields' },
   datasets: { label: 'Dataset library', route: 'datasets.html', audience: 'accepted', template: 'fields' },

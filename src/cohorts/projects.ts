@@ -1,4 +1,4 @@
-// The no-code research cohorts shown on projects.html: three platforms, two projects each.
+// The no-code research cohorts: three platforms, two projects each.
 // The full step-by-step guides live in the EBS Team's Google Drive folder
 // "EBS Non-Coding Research Cohorts". This file only describes them, so keep it in sync
 // with the guides after each mentor dry run. See docs/research-cohorts.md.

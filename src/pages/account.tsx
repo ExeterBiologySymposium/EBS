@@ -5,12 +5,16 @@ import { AuthContext } from '../auth';
 import { ApplicationSubmissionCheck } from '../application-progress';
 import { StudentApplicationForm } from '../student-application-form';
 import { studentApplicationForm } from '../content/urls';
+import { studentRegistrationDeadline } from '../schedule-details';
 const ParticipantHelp = lazy(() => import('../content/readers/participant-help'));
 const AcceptedAccount = lazy(() => import('./accepted-account'));
 
 export default function AccountPage() {
   const editorial = usePageCopy('account', definition);
-  const preview = usePageCopyState()?.preview;
+  const copyState = usePageCopyState();
+  const preview = copyState?.preview;
+  const publishedFormUrl = copyState?.content.studentApplicationUrl;
+  const formUrl = typeof publishedFormUrl === 'string' ? safeCopyUrl(publishedFormUrl, 'google-form') : studentApplicationForm;
   const { status, access, teamAccess, signIn, refreshAccess, manageAccount } = useContext(AuthContext);
   const checking = status === 'loading' || access === 'checking';
   const accepted = status === 'signed-in' && access === 'accepted';
@@ -36,10 +40,11 @@ export default function AccountPage() {
     </div></section>
     {pending && <section className="shell pending-application" aria-labelledby="pending-application-title">
       <h2 id="pending-application-title">{editorial.pendingAccount.applicationHeading}</h2>
+      <p>Student registration closes <time dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time>.</p>
       <p>{editorial.pendingAccount.applicationInstructions}</p>
       <p>{editorial.pendingAccount.reviewInstructions}</p>
       <div className="actions">{checkApproval}</div>
-      <StudentApplicationForm href={studentApplicationForm} label={editorial.pendingAccount.applicationNewTab} />
+      <StudentApplicationForm href={formUrl} label={editorial.pendingAccount.applicationNewTab} />
       <ApplicationSubmissionCheck />
     </section>}
     {pending && <section className="section" aria-labelledby="pending-help-title"><div className="shell reading">
@@ -64,7 +69,6 @@ export default function AccountPage() {
       <section className="section account-destinations"><div className="shell"><h2>{editorial.acceptedAccount.exploreEbs}</h2><div className="account-destination-links">
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefDatasetLibrary)}>{editorial.acceptedAccount.datasetLibrary}</a>
         <a href={safeCopyUrl(editorial.acceptedAccount.hrefEvents)}>{editorial.acceptedAccount.events}</a>
-        <a href={safeCopyUrl(editorial.acceptedAccount.hrefResearchProjects)}>{editorial.acceptedAccount.researchProjects}</a>
       </div></div></section>
       <div className="shell account-secondary">{accountActions}</div>
     </>}

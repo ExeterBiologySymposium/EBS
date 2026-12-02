@@ -22,11 +22,10 @@ export const questions = entries('Questions', group('Question', {
   question: copy('Question'), answer: words('Answer'), linkText: copy('Link text', '', { optional: true }),
   link: url('Link destination', '', 'link', true), afterLink: copy('Text after the link', '', { optional: true }),
 }), [
-  { question: 'Who can participate?', answer: 'All middle and high school students are welcome. No prior research experience is required.', linkText: '', link: '', afterLink: '' },
-  { question: 'Do I need to know how to code?', answer: 'No. Six ready-made research projects use free point-and-click platforms instead of code.', linkText: 'Find your project', link: 'projects.html', afterLink: 'in about a minute.' },
+  { question: 'Who can participate?', answer: 'All middle and high school students are welcome. No prior research experience is required. International students participate online only.', linkText: '', link: '', afterLink: '' },
   { question: 'What does it cost?', answer: 'Participation is 100% free. Students cover their own travel costs; online presentation is available.', linkText: '', link: '', afterLink: '' },
   { question: 'How much time will I need?', answer: 'Most students spend 1–2 hours per week throughout the year. Lectures and materials can be completed asynchronously.', linkText: '', link: '', afterLink: '' },
-  { question: 'How do I register?', answer: 'Sign in, then submit the Google Form on Student registration. Each researcher applies individually; creating an account does not submit an application. See the FAQ for school and judge signup routes.', linkText: '', link: '', afterLink: '' },
+  { question: 'How do I register?', answer: 'Each researcher applies individually. Sign in and submit the Google Form.', linkText: 'Open student registration', link: 'student-signup.html', afterLink: '' },
 ], { titleKey: 'question' });
 
 export const people = entries('Featured team members', group('Person', { name: copy('Name'), photo: url('Photo URL', '', 'image') }), [

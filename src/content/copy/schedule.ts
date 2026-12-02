@@ -13,10 +13,10 @@ export const definition = group("schedule", {
     scheduleProvisionalMayShiftSlightlyAs: copy("Text · Schedule is provisional and may shift slightly as final…", "Schedule is provisional and may shift slightly as final logistics are confirmed. Registered participants will receive the finalized schedule by email."),
   }),
   registerUpdates: group("Register for updates", {
-    registerUpdates: copy("Heading · Register for updates", "Register for updates"),
-    whetherRePresentingJudgingOrVisiting: copy("Text · Whether you're presenting, judging, or visiting with your…", "Whether you're presenting, judging, or visiting with your school, register your interest to receive schedule updates."),
-    hrefRegisterInterest: url("Link destination · Register Your Interest", "register.html", "link"),
-    registerInterest: copy("Link text · Register Your Interest", "Register Your Interest"),
+    registerUpdates: copy("Heading · Take part in EBS", "Take part in EBS"),
+    whetherRePresentingJudgingOrVisiting: copy("Text · Registration options", "Choose the student, school, or judge registration route. Registered participants receive schedule updates by email."),
+    hrefRegisterInterest: url("Link destination · Registration options", "register.html", "link"),
+    registerInterest: copy("Link text · Registration options", "Registration options"),
     hrefReadFaq: url("Link destination · Read the FAQ", "faq.html", "link"),
     readFaq: copy("Link text · Read the FAQ", "Read the FAQ"),
   }),
@@ -37,7 +37,7 @@ export const definition = group("schedule", {
     title: copy('Session heading'), description: copy('Description', '', { multiline: true }),
   }), [
     { title: 'Venue', description: symposiumVenue },
-    { title: 'Online Option', description: "Can't make it to campus? Join the livestreamed virtual track running alongside the in-person schedule throughout the day." },
-    { title: 'Who Should Attend', description: 'Presenting students, judges, guest speakers, and visiting school groups are all welcome, in-person or online.' },
+    { title: 'Online Option', description: 'The virtual track runs alongside the in-person schedule and includes poster presentations and judging. International students participate online only.' },
+    { title: 'Who Should Attend', description: 'Presenting students, judges, guest speakers, and visiting school groups are welcome. In-person student presenters need an adult chaperone.' },
   ], { min: 1, max: 100, titleKey: 'title' }),
 });

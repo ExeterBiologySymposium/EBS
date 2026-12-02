@@ -1,6 +1,6 @@
 # Research cohorts and the project finder
 
-`projects.html` (hidden from the site navigation for now; add `['Projects','projects.html']` back to `nav` in `src/site.tsx` to show it in the header) helps students choose one of the six no-code cohort projects and sign up. It is public, so club members do not need an EBS account to use it.
+The public project finder at `projects.html` has been retired. These notes document the six no-code cohort projects and how the finder worked.
 
 | Cohort | Project | Difficulty |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | Biblioshiny | The Serotonin Storm | Medium |
 | Biblioshiny | Machines vs. Memory Loss | Medium |
 
-The page has four parts:
+The page had four parts:
 
 1. **Five quick questions.** Curiosity questions, research fields, kind of data, challenge level and computer. Every question is optional, and the match updates as students answer.
 2. **Your best match**, with plain-language reasons, a second choice (the sign-up asks for two), and anything ruled out by the student's computer.

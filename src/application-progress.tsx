@@ -68,9 +68,11 @@ export function ApplicationProgress({ children, submissionNote, approvalNote }: 
         {status === 'unavailable' && <p role="status">Sign-in is unavailable. Reload the page or <a href="contact.html">contact the EBS team</a>.</p>}
       </li>
       <li><strong>Submit the Google Form</strong>
-        <p>{submissionNote ?? 'Use the same email address as your EBS account.'}</p>
-        {signedIn && children}
-        <ApplicationSubmissionCheck />
+        {accepted ? <p>Your account is already accepted.</p> : <>
+          <p>{submissionNote ?? 'Use the same email address as your EBS account.'}</p>
+          {signedIn && children}
+          <ApplicationSubmissionCheck />
+        </>}
       </li>
       <li><strong>Check EBS approval</strong>
         {accepted ? <p>Accepted</p> : <p>After the EBS team reviews your application, check your approval status in <a href="account.html">Account</a>.</p>}

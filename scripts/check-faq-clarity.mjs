@@ -32,7 +32,7 @@ try {
     const pending = await renderAccount('signed-in', 'pending');
     assert.match(pending, /While you wait/, 'Pending members need help with their application and approval');
     assert.equal(answers(pending).length, 3, 'Pending has three concise questions');
-    assert.match(pending, /href="student-signup.html"/, 'Pending researchers can still submit their application');
+    assert.match(pending, /<iframe[^>]*title="EBS student application Google Form"/, 'Pending researchers can still submit their application');
     assert.match(pending, /Check approval status/);
     assert.doesNotMatch(pending, /Participant questions|Create my research folder|href="(?:events|resources|datascience)\.html"/);
     assert.match(await renderAccount('signed-in', null), /While you wait/);
@@ -41,7 +41,7 @@ try {
     assert.equal(answers(accepted).length, 7, 'Accepted has seven concise questions');
     assert.match(accepted, /How do I open my research document/);
     assert.doesNotMatch(accepted, /Create my research folder|Link Google account/);
-    assert.match(accepted, /coding resources/);
+    assert.match(accepted, /href="datasets.html"/);
     assert.doesNotMatch(accepted, /While you wait/);
     for (const [status, access] of [['signed-out', null], ['loading', null], ['signed-in', 'checking'], ['signed-in', 'unavailable'], ['unavailable', null]]) {
       const html = await renderAccount(status, access);

@@ -11,7 +11,7 @@ import { AccountControls, AuthContext, LearningLink } from './auth';
 import { isMemberPage, isProtectedPath } from './access-policy';
 import { ProtectedPage } from './protected-pages';
 import searchPages from './search-data.json';
-import { registrationDestination, siteNavigation } from './site-navigation';
+import { registrationDestination, showStudentRegistration, siteNavigation } from './site-navigation';
 
 function ArrowLink({href,children,className='',current=false}:{href?:string;children:ReactNode;className?:string;current?:boolean}) {
   const {access,status}=useContext(AuthContext);
@@ -70,7 +70,9 @@ function Header({page}:{page:string}) {
     return items.map(({label,href})=><a href={href} key={href} aria-current={page===href?'page':undefined}>{label}</a>);
   }
   const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const results=searchPages.filter(({url})=>(access==='accepted'||!isProtectedPath(url))&&(!signedIn||!['register.html','student-signup.html'].includes(url))&&(signedIn||url!=='account.html')).map(({title,url,description})=>({title,url,score:terms.reduce((sum,term)=>sum+(title.toLowerCase()===term?12:title.toLowerCase().includes(term)?7:(url+' '+description).toLowerCase().includes(term)?3:0),0)})).filter(row=>!terms.length||row.score>0).sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,8);
+  const results=searchPages.filter(({url}) => (access==='accepted'||!isProtectedPath(url))
+    && (url!=='student-signup.html'||showStudentRegistration(access,signedIn))
+    && (url!=='account.html'||signedIn)).map(({title,url,description})=>({title,url,score:terms.reduce((sum,term)=>sum+(title.toLowerCase()===term?12:title.toLowerCase().includes(term)?7:(url+' '+description).toLowerCase().includes(term)?3:0),0)})).filter(row=>!terms.length||row.score>0).sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,8);
   return <>
     <header ref={header} className={`site-header site-header--shared${isHome ? ' site-header--home' : ''}${isHome && !scrolled ? ' on-media' : ''}`} onKeyDown={event=>{
       if (event.key!=='Escape') return;
@@ -113,7 +115,7 @@ function Header({page}:{page:string}) {
     }}>
       <form method="dialog"><button aria-label="Close search"><X size={22}/></button></form>
       <h2 id="search-title">Search EBS</h2><label htmlFor="search-input">Page or topic</label>
-      <input ref={searchInput} id="search-input" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Python, schools, registration…"/>
+      <input ref={searchInput} id="search-input" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Schedule, schools, registration…"/>
       <p role="status">{results.length} matching pages</p>
       <div className="search-results">{results.map(row=><a href={row.url} key={row.url}>{row.title}<ArrowDownRight size={17}/></a>)}</div>
     </dialog>

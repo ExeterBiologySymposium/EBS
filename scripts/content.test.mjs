@@ -35,11 +35,11 @@ test('initial content validates and preserves the latest copy, layout and access
   const signedOut = render(h(view.PublishedPage, { page: 'researchers', initial: research }));
   assert.equal(signedOut.match(/<h1>/g).length, 1);
   for (const link of ['href="faq.html"', 'href="schedule.html"', 'href="account.html"', 'href="mailto:exeterbiosymposium@gmail.com"', 'href="/register.html"']) assert.ok(signedOut.includes(link), link);
-  assert.ok(signedOut.includes('href="student-signup.html">Register your interest</a>'));
+  assert.ok(signedOut.includes('href="student-signup.html">Student registration</a>'));
   assert.equal(signedOut.match(/class="timeline__item"/g).length, 7);
   assert.doesNotMatch(signedOut, /Zoom|orientation/i, 'Student research no longer describes an orientation call');
   const accepted = render(h(view.PublishedPage, { page: 'researchers', initial: research }), { status: 'signed-in', access: 'accepted' });
-  assert.ok(accepted.includes('href="student-signup.html">Register your interest</a>'));
+  assert.ok(accepted.includes('href="student-signup.html">Student registration</a>'));
   const alternate = render(h(view.PublishedPage, { page: 'researchers', initial: { ...research, registrationUrl: 'https://forms.gle/AlternateForm' } }), { status: 'signed-in', access: 'accepted' });
   assert.ok(alternate.includes('href="https://forms.gle/AlternateForm" target="_blank" rel="noopener noreferrer"'));
   assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Browse the Dataset library</a>'));
@@ -195,9 +195,9 @@ test('Account serves the editorial guidance for the reader’s own state', async
   copy.pendingAccount.whileWait = 'Pending help';
   copy.acceptedAccount.exploreEbs = 'Accepted help';
   copy.team.manageParticipants = 'Team tools';
-  for (const [actor, owned] of [[null, ['visitor']], ['user_pending', ['signedIn', 'pendingStatus', 'pendingAccount']],
+  for (const [actor, owned] of [[null, ['visitor']], ['user_pending', ['signedIn', 'pendingStatus', 'pendingAccount', 'studentApplicationUrl']],
     ['user_accepted', ['signedIn', 'pendingStatus', 'acceptedStatus', 'acceptedAccount', 'participantHelp']],
-    ['user_team', ['signedIn', 'pendingStatus', 'pendingAccount', 'team']]]) {
+    ['user_team', ['signedIn', 'pendingStatus', 'pendingAccount', 'studentApplicationUrl', 'team']]]) {
     const { handler } = api({ actor, enabled: false, initial: () => copy });
     const { status, body } = await call(handler, get('account'));
     assert.equal(status, 200);
@@ -217,6 +217,8 @@ test('saved Account content upgrades old folder guidance while preserving other 
   copy.acceptedStatus.hrefJoinEbsDiscord = 'https://discord.gg/CustomInvite';
   copy.acceptedAccount.hrefCoding = 'datascience.html';
   copy.acceptedAccount.coding = 'Coding';
+  copy.acceptedAccount.hrefResearchProjects = 'projects.html';
+  copy.acceptedAccount.researchProjects = 'Research projects';
   copy.participantHelp.whereDoIFindMyResearch.hrefResources = 'resources.html';
   copy.participantHelp.whereDoIFindMyResearch.resources = 'Resources';
   copy.participantHelp.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith = 'Open your folder above.';
@@ -237,6 +239,7 @@ test('saved Account content upgrades old folder guidance while preserving other 
   assert.equal(body.content.acceptedStatus.emailHeading, 'Check your acceptance email');
   assert.equal(body.content.acceptedStatus.hrefJoinEbsDiscord, 'https://discord.gg/CustomInvite');
   assert.equal(body.content.acceptedAccount.hrefCoding, undefined);
+  assert.equal(body.content.acceptedAccount.hrefResearchProjects, undefined);
   const pending = await call(api({ actor: 'user_pending', store }).handler, get('account'));
   assert.equal(pending.body.content.pendingAccount.applicationHeading, 'Submit your student application');
   const help = body.content.participantHelp;
@@ -247,6 +250,39 @@ test('saved Account content upgrades old folder guidance while preserving other 
   const team = api({ actor: 'user_team', store }).handler;
   assert.equal((await call(team, get('account', 'edit'))).status, 200);
   assert.equal((await call(team, post('account', 'restore', { revision: 2, version: 2 }))).status, 200);
+});
+
+test('Pending Account uses the published Student registration form and ignores its draft', async () => {
+  const store = memoryStore();
+  const editor = { id: 'user_team', name: 'Ada Team' };
+  const signup = structuredClone(initialContent['student-signup']);
+  const publishedUrl = 'https://forms.gle/PublishedForm';
+  signup.beforeApply.hrefOpenStudentApplication = publishedUrl;
+  await store.saveDraft('student-signup', 0, signup, editor);
+  await store.publish('student-signup', 1, editor);
+  signup.beforeApply.hrefOpenStudentApplication = 'https://forms.gle/DraftForm';
+  await store.saveDraft('student-signup', 2, signup, editor);
+  const { handler } = api({ actor: 'user_pending', store });
+  const account = await call(handler, get('account'));
+  const student = await call(handler, get('student-signup'));
+  assert.equal(account.status, 200);
+  assert.equal(account.body.content.studentApplicationUrl, publishedUrl);
+  assert.equal(student.body.content.beforeApply.hrefOpenStudentApplication, publishedUrl);
+});
+
+test('saved homepage questions omit the retired project finder', async () => {
+  const store = memoryStore();
+  const content = structuredClone(initialContent.index);
+  content.questionsAnswers.questions.push({
+    question: 'Do I need to know how to code?', answer: 'There are six ready-made projects.',
+    link: '/projects.html', linkText: 'Find your project', afterLink: '',
+  });
+  const editor = { id: 'user_team', name: 'Ada Team' };
+  await store.saveDraft('index', 0, content, editor);
+  await store.publish('index', 1, editor);
+  const { body, status } = await call(api({ store }).handler, get('index'));
+  assert.equal(status, 200);
+  assert.deepEqual(body.content.questionsAnswers.questions, initialContent.index.questionsAnswers.questions);
 });
 
 test('saved Student research destinations are updated when the target is retired', async () => {

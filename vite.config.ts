@@ -9,7 +9,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 
 const routes = [
   'admin.html', 'accept-invitation.html', 'account.html', 'contact.html', 'terms.html', 'privacy.html', 'events.html', 'about.html', 'faq.html', 'index.html', 'judges.html',
-  'datasets.html', 'projects.html', 'register.html', 'researchers.html',
+  'datasets.html', 'register.html', 'researchers.html',
   'schedule.html', 'schools.html',
   'student-signup.html', 'team.html'
 ];

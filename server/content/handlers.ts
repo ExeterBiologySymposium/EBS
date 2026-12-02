@@ -1,7 +1,7 @@
-import { editorFields, initialFields, type Field } from '../../src/content/fields.js';
+import { editorFields, initialFields, type Field, type Value } from '../../src/content/fields.js';
 import { editorialDefinitions } from './defaults.js';
 import { privateHeaders } from '../access.js';
-import { isRetiredReaderPath } from '../../src/access-policy.js';
+import { isRetiredReaderLink, isRetiredReaderPath } from '../../src/access-policy.js';
 import {
   CONTENT_SCHEMA_VERSION, ContentValidationError, MAX_CONTENT_BYTES, contentPages, isPageKey, sameContent, validatePageContent,
   type PageContent, type PageKey,
@@ -87,8 +87,18 @@ export function createContentHandlers(deps: ContentDependencies) {
     }
     return initial.get(page)!;
   };
-  // Upgrade saved Account copy as it is read, including drafts and archived versions.
+  // Upgrade saved copy as it is read, including drafts and archived versions.
   const validateStored = (page: PageKey, value: unknown) => {
+    if (page === 'index' && value && typeof value === 'object' && 'questionsAnswers' in value) {
+      const section = value.questionsAnswers;
+      if (section && typeof section === 'object' && 'questions' in section && Array.isArray(section.questions)) {
+        const questions = section.questions.filter(question => !(
+          question?.question === 'Do I need to know how to code?' &&
+          typeof question.link === 'string' && isRetiredReaderLink(question.link)
+        ));
+        value = { ...value, questionsAnswers: { ...section, questions } };
+      }
+    }
     if (page === 'researchers' && value && typeof value === 'object' && 'registration' in value) {
       const registration = value.registration;
       if (registration && typeof registration === 'object' && 'secondaryPage' in registration &&
@@ -110,7 +120,7 @@ export function createContentHandlers(deps: ContentDependencies) {
         ...record,
         pendingAccount: upgradeGroup(record.pendingAccount, { applicationHeading, applicationInstructions, applicationNewTab, reviewInstructions }),
         acceptedStatus: upgradeGroup(record.acceptedStatus, { emailHeading, emailInstructions }),
-        acceptedAccount: upgradeGroup(record.acceptedAccount, {}, retiredLinks),
+        acceptedAccount: upgradeGroup(record.acceptedAccount, {}, [...retiredLinks, 'hrefResearchProjects', 'researchProjects']),
       };
     }
     if (page === 'account' && value && typeof value === 'object' && 'participantHelp' in value) {
@@ -211,8 +221,16 @@ export function createContentHandlers(deps: ContentDependencies) {
         const { pageHeading, visitor, signedIn, pendingStatus, pendingAccount, acceptedStatus, acceptedAccount, participantHelp, team } = content as Record<string, unknown>;
         const accepted = userId ? await deps.isAccepted(userId) : false;
         const teamAccess = userId && await deps.isTeam(userId).catch(() => false);
+        let studentApplicationUrl: string | undefined;
+        if (userId && !accepted) {
+          const signup = deps.enabled ? await deps.store().read('student-signup') : null;
+          const beforeApply = signup?.published
+            ? (published('student-signup', signup) as Value<typeof editorialDefinitions['student-signup']>).beforeApply
+            : initialFields(editorialDefinitions['student-signup'].fields.beforeApply);
+          studentApplicationUrl = beforeApply.hrefOpenStudentApplication;
+        }
         content = { pageHeading, ...(userId ? { signedIn, pendingStatus } : { visitor }),
-          ...(accepted ? { acceptedStatus, acceptedAccount, participantHelp } : userId ? { pendingAccount } : {}),
+          ...(accepted ? { acceptedStatus, acceptedAccount, participantHelp } : userId ? { pendingAccount, studentApplicationUrl } : {}),
           ...(teamAccess ? { team } : {}) };
       }
       return respond(200, { content, ...(contentPages[page].template === 'fields' ? { published: Boolean(row?.published) } : {}) });

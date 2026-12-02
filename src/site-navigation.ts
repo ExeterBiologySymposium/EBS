@@ -7,13 +7,17 @@ export function registrationDestination(signedIn: boolean) {
   return signedIn ? 'account.html' : 'register.html';
 }
 
+export function showStudentRegistration(access: MemberAccess, signedIn: boolean) {
+  return !signedIn || access === 'pending' || access === null;
+}
+
 export function siteNavigation(access: MemberAccess, signedIn: boolean): SiteGroup[] {
   const participation = [
     { label: 'For students', href: 'researchers.html' },
     { label: 'For schools', href: 'schools.html' },
     { label: 'For judges', href: 'judges.html' },
   ];
-  if (!signedIn || access === 'pending') {
+  if (showStudentRegistration(access, signedIn)) {
     participation.unshift({ label: 'Student registration', href: 'student-signup.html' });
   }
   const groups = [

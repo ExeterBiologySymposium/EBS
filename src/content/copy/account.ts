@@ -59,8 +59,6 @@ export const definition = group("account", {
     exploreEbs: copy("Heading · Explore EBS", "Explore EBS"),
     hrefEvents: url("Link destination · Events", "events.html", "link"),
     events: copy("Link text · Events", "Events"),
-    hrefResearchProjects: url("Link destination · Research projects", "projects.html", "link"),
-    researchProjects: copy("Link text · Research projects", "Research projects"),
     hrefDatasetLibrary: url("Link destination · Dataset library", "datasets.html", "link"),
     datasetLibrary: copy("Link text · Dataset library", "Dataset library"),
   }),

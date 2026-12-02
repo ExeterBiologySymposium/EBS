@@ -48,6 +48,8 @@ try {
   assert(!signup.includes('Open student application'));
   const signedInSignup = render({ status: 'signed-in', access: 'pending' }, 'student-signup.html');
   assert(signedInSignup.includes('Open student application'));
+  assert.match(signedInSignup, /Student registration closes <time dateTime="2026-12-11">December 11, 2026/);
+  assert.doesNotMatch(render({ status: 'signed-in', access: 'accepted' }, 'student-signup.html'), /<iframe/);
   const profile = { fullName: 'Taylor & Avery', verifiedEmail: 'taylor+ebs@example.test' };
   const withProfile = { status: 'signed-in', access: 'pending', registrationProfile: profile };
   const iframeUrl = html => {
@@ -79,7 +81,7 @@ try {
     assert.doesNotMatch(acceptedAccount, new RegExp('href="(?:/)?' + page + '\\.html'));
   }
   const schedule = render({ status: 'signed-out' }, 'schedule.html');
-  assert.match(schedule, /Registration and research deadlines[\s\S]*December 11, 2026[\s\S]*Registration closes[\s\S]*December 18, 2026[\s\S]*March 12, 2027[\s\S]*April 9, 2027[\s\S]*Symposium day[\s\S]*schedule-body/);
+  assert.match(schedule, /Registration and research deadlines[\s\S]*December 11, 2026[\s\S]*registration closes[\s\S]*December 18, 2026[\s\S]*March 12, 2027[\s\S]*April 9, 2027[\s\S]*Symposium day[\s\S]*schedule-body/);
   const { researchCheckpoints } = await vite.ssrLoadModule('/src/pages/schedule.tsx');
   const { researchersInitial } = await vite.ssrLoadModule('/src/content/defaults/researchers.ts');
   const entries = structuredClone(researchersInitial.timeline.entries);

@@ -12,7 +12,6 @@ import { definition as register } from '../../src/content/copy/register.js';
 import { definition as studentSignup } from '../../src/content/copy/student-signup.js';
 import { definition as schools } from '../../src/content/copy/schools.js';
 import { definition as judges } from '../../src/content/copy/judges.js';
-import { definition as projects } from '../../src/content/copy/projects.js';
 import { definition as events } from '../../src/content/copy/events.js';
 import { definition as opensource } from '../../src/content/copy/opensource.js';
 import { definition as datasets } from '../../src/content/copy/datasets.js';
@@ -36,7 +35,6 @@ export const editorialDefinitions = {
   'student-signup': studentSignup,
   schools,
   judges,
-  projects,
   events,
   opensource,
   datasets,

@@ -6,6 +6,7 @@ import { readPublishedContent } from '../content/api';
 import { researchersInitial } from '../content/defaults/researchers';
 import type { TimelineEntry } from '../content/model';
 import { RichTextView } from '../content/view';
+import { studentRegistrationDeadline } from '../schedule-details';
 
 function numberedCheckpoints(entries: TimelineEntry[]) {
   return [1, 2, 3].flatMap(number => {
@@ -55,8 +56,8 @@ export default function PageContent() {
     <h2 id="schedule-checkpoints-title">Registration and research deadlines</h2>
     <div className="timeline">
       <div className="timeline__item">
-        <time className="timeline__date" dateTime="2026-12-11">December 11, 2026</time>
-        <div><h3 className="timeline__title">Registration closes</h3></div>
+        <time className="timeline__date" dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time>
+        <div><h3 className="timeline__title">Student registration closes</h3></div>
       </div>
       {checkpoints.map((checkpoint, index) => <div className="timeline__item" key={index}>
         <div className="timeline__date">{checkpoint.date}</div>

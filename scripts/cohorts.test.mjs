@@ -6,15 +6,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
-let data, match, page, site, auth, navigation, policy;
+let data, match, site, navigation;
 try {
   data = await vite.ssrLoadModule('/src/cohorts/projects.ts');
   match = await vite.ssrLoadModule('/src/cohorts/match.ts');
-  page = await vite.ssrLoadModule('/src/pages/projects.tsx');
   site = await vite.ssrLoadModule('/src/site.tsx');
-  auth = await vite.ssrLoadModule('/src/auth.tsx');
   navigation = await vite.ssrLoadModule('/src/navigation.ts');
-  policy = await vite.ssrLoadModule('/src/access-policy.ts');
 } finally { await vite.close(); }
 
 const answers = (extra = {}) => ({ ...match.emptyAnswers, ...extra });
@@ -123,30 +120,14 @@ test('saved answers are read defensively', () => {
   });
 });
 
-test('the page prerenders every question, project and the sign-up, and is a public route', async () => {
-  const html = renderToStaticMarkup(h(auth.AuthContext.Provider, { value: { ...auth.initialAuth, status: 'signed-out' } }, h(site.App, { page: 'projects.html' })));
-  assert.equal(html.match(/<h1>/g).length, 1);
-  assert.ok(html.includes('<h1>Find your research project.</h1>'));
-  for (const project of data.projects) {
-    assert.ok(html.includes(`id="project-${project.key}"`), project.key);
-    assert.ok(html.includes(`id="${project.key}-plan"`), `${project.key} plan anchor`);
-  }
-  // 6 questions + 14 fields + 4 data + 3 challenge + 4 computer + 3 partner choices, each labelled.
-  const markup = renderToStaticMarkup(h(page.default));
-  assert.equal(markup.match(/<input /g).length, 34);
-  assert.equal(markup.match(/<label class="finder-choice">/g).length, 31);
-  assert.ok(markup.includes('Your match appears here.'));
-  assert.ok(markup.includes('href="mailto:exeterbiosymposium@gmail.com?subject='));
-  assert.doesNotMatch(markup, /MENTOR/);
-
-  assert.equal(navigation.pageForUrl(new URL('https://ebs.test/projects.html')), 'projects.html');
-  assert.equal(policy.isProtectedPath('/projects.html'), false);
+test('the retired projects page is absent from navigation, search, and the sitemap', async () => {
+  assert.equal(navigation.pageForUrl(new URL('https://ebs.test/projects.html')), null);
   const search = JSON.parse(await readFile(new URL('../src/search-data.json', import.meta.url), 'utf8'));
-  assert.ok(search.some(entry => entry.url === 'projects.html'));
-  assert.ok((await readFile(new URL('../sitemap.xml', import.meta.url), 'utf8')).includes('/projects.html</loc>'));
-  const source = await readFile(new URL('../projects.html', import.meta.url), 'utf8');
-  assert.ok(source.includes('<meta name="robots" content="index,follow">'));
-  // Linked from the header on every page, and from the homepage FAQ.
-  assert.ok(renderToStaticMarkup(h(site.App, { page: 'faq.html' })).includes('href="projects.html"'));
-  assert.ok(renderToStaticMarkup(h(site.App, { page: 'index.html' })).includes('<a href="projects.html">Find your project</a>'));
+  assert.ok(!search.some(entry => entry.url === 'projects.html'));
+  const sitemap = await readFile(new URL('../sitemap.xml', import.meta.url), 'utf8');
+  assert.ok(!sitemap.includes('/projects.html</loc>'));
+  for (const page of ['index.html', 'faq.html']) {
+    const html = renderToStaticMarkup(h(site.App, { page }));
+    assert.ok(!html.includes('href="projects.html"'), page);
+  }
 });

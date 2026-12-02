@@ -14,7 +14,6 @@ const readers = {
   'student-signup': lazy(() => import('../pages/student-signup')),
   schools: lazy(() => import('../pages/schools')),
   judges: lazy(() => import('../pages/judges')),
-  projects: lazy(() => import('../pages/projects')),
   events: lazy(() => import('./readers/events')),
   opensource: lazy(() => import('./readers/opensource')),
   datasets: lazy(() => import('./readers/datasets')),
