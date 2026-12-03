@@ -44,7 +44,12 @@ test('Vercel permanently redirects the alternate hosts and retired paths', async
   assert.equal(hostRedirect.destination, 'https://www.exeterbiosymposium.page/:path*');
   assert.equal(hostRedirect.permanent, true);
 
-  for (const [source, destination] of [['/index.html', '/'], ['/volunteer-signup.html', '/judges.html']]) {
+  for (const [source, destination] of [
+    ['/index.html', '/'],
+    ['/volunteer-signup.html', '/judges.html'],
+    ['/resources.html', '/account.html'],
+    ['/opensource.html', '/account.html'],
+  ]) {
     const rule = redirects.find(rule => rule.source === source);
     assert.equal(rule.destination, destination, source);
     assert.equal(rule.permanent, true, source);
