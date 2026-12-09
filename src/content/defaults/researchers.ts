@@ -2,6 +2,8 @@
 // Published versions from the Team editor replace it at runtime.
 import type { ResearchContent } from '../model.js';
 
+export const previousResearchSupportText = "The core of the program is a research document written by experienced high school researchers. It guides you through the entire research process, with multiple exercises in each section for different ability levels.\n\nUse your shared research document to record your work. The team regularly checks every student’s progress and suggests ways to refine their study. Work asynchronously, stay in touch by email, and use regular office hours to talk through ideas and difficulties.\n\nOnce your account is Accepted, check Account for your research document. The link appears after the EBS team assigns it. For research questions or office-hour arrangements, email exeterbiosymposium@gmail.com.";
+
 export const researchersInitial: ResearchContent = {
   title: "Student research",
   lead: "EBS has two parts: a year-long dry-lab biology research program for students of all levels, followed by poster presentations at Exeter or online on April 25, 2027.",
@@ -48,7 +50,7 @@ export const researchersInitial: ResearchContent = {
   },
   support: {
     heading: "Research support",
-    body: { text: "The core of the program is a research document written by experienced high school researchers. It guides you through the entire research process, with multiple exercises in each section for different ability levels.\n\nUse your shared research document to record your work. The team regularly checks every student’s progress and suggests ways to refine their study. Work asynchronously, stay in touch by email, and use regular office hours to talk through ideas and difficulties.\n\nOnce your account is Accepted, check Account for your research document. The link appears after the EBS team assigns it. For research questions or office-hour arrangements, email exeterbiosymposium@gmail.com.", links: [{ phrase: "check Account", url: "account.html" }, { phrase: "exeterbiosymposium@gmail.com", url: "mailto:exeterbiosymposium@gmail.com" }] },
+    body: { text: previousResearchSupportText + "\n\nWhile you wait for your EBS research document, jot down your research question, one public dataset or published study you could use, one comparison you’d make, and one limitation. You can move those notes into your research document once it appears in Account.", links: [{ phrase: "check Account", url: "account.html" }, { phrase: "exeterbiosymposium@gmail.com", url: "mailto:exeterbiosymposium@gmail.com" }] },
     buttonLabel: "Student registration",
     listHeading: "Support throughout your project",
     items: [
@@ -63,7 +65,7 @@ export const researchersInitial: ResearchContent = {
     heading: "Register as a student",
     text: "Join researchers from more than seven countries in the EBS research program. Each student submits an individual application. The team emails approved students with next steps.",
     buttonLabel: "Student registration",
-    secondaryLabel: "Browse the Dataset library",
+    secondaryLabel: "Dataset library (accepted students)",
     secondaryPage: 'datasets.html',
   },
 };

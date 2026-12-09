@@ -36,13 +36,15 @@ test('initial content validates and preserves the latest copy, layout and access
   assert.equal(signedOut.match(/<h1>/g).length, 1);
   for (const link of ['href="faq.html"', 'href="schedule.html"', 'href="account.html"', 'href="mailto:exeterbiosymposium@gmail.com"', 'href="/register.html"']) assert.ok(signedOut.includes(link), link);
   assert.ok(signedOut.includes('href="student-signup.html">Student registration</a>'));
+  assert.ok(signedOut.includes('href="/register.html">Dataset library (accepted students)</a>'));
+  assert.match(signedOut, /While you wait for your EBS research document, jot down your research question, one public dataset or published study you could use, one comparison you’d make, and one limitation\./);
   assert.equal(signedOut.match(/class="timeline__item"/g).length, 7);
   assert.doesNotMatch(signedOut, /Zoom|orientation/i, 'Student research no longer describes an orientation call');
   const accepted = render(h(view.PublishedPage, { page: 'researchers', initial: research }), { status: 'signed-in', access: 'accepted' });
   assert.ok(accepted.includes('href="student-signup.html">Student registration</a>'));
   const alternate = render(h(view.PublishedPage, { page: 'researchers', initial: { ...research, registrationUrl: 'https://forms.gle/AlternateForm' } }), { status: 'signed-in', access: 'accepted' });
   assert.ok(alternate.includes('href="https://forms.gle/AlternateForm" target="_blank" rel="noopener noreferrer"'));
-  assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Browse the Dataset library</a>'));
+  assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Dataset library (accepted students)</a>'));
   const resources = render(h(view.LessonView, { content: initialContent.resources }));
   assert.equal(resources.match(/<img /g).length, 2);
   assert.ok(resources.includes('alt="Student research poster about fungal enzyme inhibitors"'));
@@ -296,7 +298,21 @@ test('saved Student research destinations are updated when the target is retired
   const { body, status } = await call(api({ store }).handler, get('researchers'));
   assert.equal(status, 200);
   assert.equal(body.content.registration.secondaryPage, 'datasets.html');
-  assert.equal(body.content.registration.secondaryLabel, 'Browse the Dataset library');
+  assert.equal(body.content.registration.secondaryLabel, 'Dataset library (accepted students)');
+});
+
+test('published Student research copy receives the applicant guidance and Dataset library label', async () => {
+  const store = memoryStore();
+  const editor = { id: 'user_team', name: 'Ada Team' };
+  const content = structuredClone(initialContent.researchers);
+  content.registration.secondaryLabel = 'Browse the Dataset library';
+  content.support.body.text = content.support.body.text.split('\n\n').filter(paragraph => !paragraph.startsWith('While you wait for your EBS research document')).join('\n\n');
+  content.title = 'Our student research program';
+  await store.saveDraft('researchers', 0, content, editor);
+  await store.publish('researchers', 1, editor);
+  const { body, status } = await call(api({ store }).handler, get('researchers'));
+  assert.equal(status, 200);
+  assert.deepEqual(body.content, { ...initialContent.researchers, title: content.title });
 });
 
 test('the schedule editor can start from the current feed and publishing supersedes it', async () => {

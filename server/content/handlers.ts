@@ -2,6 +2,7 @@ import { editorFields, initialFields, type Field, type Value } from '../../src/c
 import { editorialDefinitions } from './defaults.js';
 import { privateHeaders } from '../access.js';
 import { isRetiredReaderLink, isRetiredReaderPath } from '../../src/access-policy.js';
+import { previousResearchSupportText, researchersInitial } from '../../src/content/defaults/researchers.js';
 import {
   CONTENT_SCHEMA_VERSION, ContentValidationError, MAX_CONTENT_BYTES, contentPages, isPageKey, sameContent, validatePageContent,
   type PageContent, type PageKey,
@@ -101,9 +102,22 @@ export function createContentHandlers(deps: ContentDependencies) {
     }
     if (page === 'researchers' && value && typeof value === 'object' && 'registration' in value) {
       const registration = value.registration;
-      if (registration && typeof registration === 'object' && 'secondaryPage' in registration &&
-        typeof registration.secondaryPage === 'string' && isRetiredReaderPath(registration.secondaryPage)) {
-        value = { ...value, registration: { ...registration, secondaryPage: 'datasets.html', secondaryLabel: 'Browse the Dataset library' } };
+      if (registration && typeof registration === 'object' && 'secondaryPage' in registration && typeof registration.secondaryPage === 'string') {
+        const { secondaryPage, secondaryLabel } = researchersInitial.registration;
+        if (isRetiredReaderPath(registration.secondaryPage)) {
+          value = { ...value, registration: { ...registration, secondaryPage, secondaryLabel } };
+        } else if (registration.secondaryPage === secondaryPage && 'secondaryLabel' in registration && registration.secondaryLabel === 'Browse the Dataset library') {
+          value = { ...value, registration: { ...registration, secondaryLabel } };
+        }
+      }
+    }
+    if (page === 'researchers' && value && typeof value === 'object' && 'support' in value) {
+      const support = value.support;
+      if (support && typeof support === 'object' && 'body' in support) {
+        const body = support.body;
+        if (body && typeof body === 'object' && 'text' in body && body.text === previousResearchSupportText) {
+          value = { ...value, support: { ...support, body: { ...body, text: researchersInitial.support.body.text } } };
+        }
       }
     }
     if (page === 'datasets' && value && typeof value === 'object' && 'whichToolFitsData' in value) {
