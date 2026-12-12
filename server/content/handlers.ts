@@ -164,7 +164,16 @@ export function createContentHandlers(deps: ContentDependencies) {
         } };
       }
     }
-    return validatePageContent(page, value, definition(page));
+    const validated = validatePageContent(page, value, definition(page));
+    if (page === 'researchers' && 'timeline' in validated) {
+      const research = validated as typeof researchersInitial;
+      const entries = research.timeline.entries.map(entry => {
+        if (entry.description.text !== 'Submit your project idea and research plan. All four EBS co-heads review the submission and provide detailed written feedback for the next stage.') return entry;
+        return { ...entry, description: { ...entry.description, text: researchersInitial.timeline.entries[3].description.text } };
+      });
+      return { ...research, timeline: { ...research.timeline, entries } };
+    }
+    return validated;
   };
   const stored = (page: PageKey, value: unknown, schemaVersion: number | null) => {
     if (schemaVersion !== CONTENT_SCHEMA_VERSION) throw problem('unavailable', 503);

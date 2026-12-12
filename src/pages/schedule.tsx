@@ -57,7 +57,7 @@ export default function PageContent() {
     <div className="timeline">
       <div className="timeline__item">
         <time className="timeline__date" dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time>
-        <div><h3 className="timeline__title">Student registration closes</h3></div>
+        <div><h3 className="timeline__title">Individual research-program registration closes</h3><p>Applications close at midnight Eastern at the end of December 11. School registration and presentation of completed research remain available. <a href="student-signup.html">Check eligibility</a>.</p></div>
       </div>
       {checkpoints.map((checkpoint, index) => <div className="timeline__item" key={index}>
         <div className="timeline__date">{checkpoint.date}</div>

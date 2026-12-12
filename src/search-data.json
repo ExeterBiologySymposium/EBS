@@ -20,9 +20,9 @@
     "description": "View the provisional April 25, 2027 EBS schedule in Eastern Time: keynote, poster sessions, judging, and closing ceremony at Phillips Exeter Academy and online."
   },
   {
-    "title": "Apply to EBS",
+    "title": "EBS registration eligibility",
     "url": "register.html",
-    "description": "Choose a student, school, or judge application for EBS 2027. Sign in and submit the Google Form; creating an account does not submit an application."
+    "description": "Check EBS eligibility. After December 11, students can register through their school or apply solely to present a completed research paper or poster."
   },
   {
     "title": "Dataset Library",
@@ -32,12 +32,12 @@
   {
     "title": "Student Projects and Research Deadlines",
     "url": "researchers.html",
-    "description": "Explore EBS dry-lab projects and checkpoints: idea and plan, research abstract and all code, then a first poster draft, with feedback from all four co-heads."
+    "description": "Explore EBS dry-lab projects and deadlines. Finalize your research question by December 18, 2026, then prepare your abstract, code and poster."
   },
   {
     "title": "Student Applications",
     "url": "student-signup.html",
-    "description": "Apply to present original biology research at EBS 2027, in person or online. Wet-lab projects will be accepted on a case-by-case basis. Participation is free."
+    "description": "Check school and presenter eligibility for EBS 2027. Symposium-only presenters must have a completed research paper or poster. Participation is free."
   },
   {
     "title": "School Registration",

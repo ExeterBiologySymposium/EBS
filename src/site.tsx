@@ -1,3 +1,4 @@
+import { useRegistrationStatus } from './registration-status';
 import { usePageCopy, safeCopyUrl } from './content/page-copy';
 import { EditorialPageCopy } from './content/page-copy';
 import { editorialPages, type EditorialPage } from './content/pages';
@@ -123,6 +124,7 @@ function Header({page}:{page:string}) {
 }
 function Footer(){const {access,status}=useContext(AuthContext);const signedIn=status==='signed-in';const groups=siteNavigation(access,signedIn);const visibleNav=groups.filter(group=>group.label!=='Participate').flatMap(group=>group.links);const visibleMore=groups.find(group=>group.label==='Participate')?.links ?? [];return <footer id="footer" className="site-footer"><div className="footer-top"><div><img className="exeter-footer-mark" src="/Phillips Exeter Academy-selected-assets/PEA_ExeterMark_White_Lg.png" alt="Exeter" width={2400} height={779} loading="lazy" decoding="async"/></div><div><p>Explore</p>{visibleNav.map(({label,href})=><a href={href} key={href}>{label}</a>)}</div><div><p>Take part</p><a href={registrationDestination(signedIn)}>{signedIn?'Account':'Register'}</a>{visibleMore.map(({label,href})=><a href={href} key={href}>{label}</a>)}</div><div><p>Get in touch</p><a href="mailto:exeterbiosymposium@gmail.com">exeterbiosymposium@gmail.com</a><a href="https://www.instagram.com/ebs_2027/" target="_blank" rel="noopener noreferrer">Instagram<span className="sr-only"> (opens in a new tab)</span></a><a href="https://www.linkedin.com/company/exeter-biology-symposium/" target="_blank" rel="noopener noreferrer">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a><p>April 25th, 2027</p></div></div><div className="footer-wordmark" aria-hidden="true"><img src="/images/brand/ebs-logo-white.png" alt="" width={1536} height={1024} loading="lazy" decoding="async"/></div><div className="footer-bottom"><span>© 2026 Exeter Biology Symposium</span><span>Organized by the Exeter Genetics and Biotechnology Club.</span><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Notice</a><a href="#main">Back to top ↑</a></div></footer>;}
 function Hero(){
+  const closed = useRegistrationStatus() !== 'open';
   const {hero}=usePageCopy('index',definition);
   const {status}=useContext(AuthContext);
   const heroImage=hero.srcEbsStudentsVisitingBroadInstitute;
@@ -155,13 +157,13 @@ function Hero(){
     <div className="hero-bottom">
       <div className="hero-copy">
         <h1>{hero.title}</h1>
-        <p className="hero-intro">{hero.biologyResearch}<br/>{hero.ledByStudents}<br/>{hero.openEveryone}</p>
+        <p className="hero-intro">{hero.biologyResearch}<br/>{hero.ledByStudents}<br/>{closed ? 'School and presenter registration' : hero.openEveryone}</p>
         <p>{hero.entry100FreeAllMiddleHighSchool}<br/>{hero.learnInvestigatePresentPersonOrOnline}</p>
         <a className="school-link" href={status==='signed-in'?'account.html':safeCopyUrl(hero.schoolPage)}>{status==='signed-in'?'Your account ↗':hero.schoolLink}</a>
       </div>
       <div className="hero-registration">
         <img className="hero-squaremark" src={safeCopyUrl(hero.srcPhillipsExeterAcademy,'image')} alt={hero.altPhillipsExeterAcademy} width={361} height={361}/>
-        <ArrowLink href={safeCopyUrl(hero.hrefRegisterAsStudent)} className="media-button">{hero.registerAsStudent}</ArrowLink>
+        <ArrowLink href={closed ? 'student-signup.html' : safeCopyUrl(hero.hrefRegisterAsStudent)} className="media-button">{closed ? 'Check eligibility' : hero.registerAsStudent}</ArrowLink>
       </div>
     </div>
   </section>;
@@ -187,8 +189,9 @@ function Story(){
   </section>;
 }
 function HomeFaq(){
+  const closed = useRegistrationStatus() !== 'open';
   const editorial = usePageCopy('index', definition);
-return <section className="home-faq"><div className="section-introduction"><h2>{editorial.questionsAnswers.beforeBegin}</h2><a href={safeCopyUrl(editorial.questionsAnswers.hrefAllQuestions)}>{editorial.questionsAnswers.allQuestions + " "}<ArrowDownRight size={18}/></a></div><div className="home-faq-list">{editorial.questionsAnswers.questions.map(({ question, answer, linkText, link, afterLink }, index) => <details key={index}><summary>{question}</summary><p>{answer}{linkText && <> <a href={safeCopyUrl(link)}>{linkText}</a></>}{afterLink && " " + afterLink}</p></details>)}</div></section>;}
+return <section className="home-faq"><div className="section-introduction"><h2>{editorial.questionsAnswers.beforeBegin}</h2><a href={safeCopyUrl(editorial.questionsAnswers.hrefAllQuestions)}>{editorial.questionsAnswers.allQuestions + " "}<ArrowDownRight size={18}/></a></div><div className="home-faq-list">{editorial.questionsAnswers.questions.map(({ question, answer, linkText, link, afterLink }, index) => <details key={index}><summary>{question}</summary><p>{closed && link === 'student-signup.html' ? 'After December 11, register through your school or apply solely to present a completed research paper or poster.' : answer}{linkText && <> <a href={safeCopyUrl(link)}>{linkText}</a></>}{afterLink && " " + afterLink}</p></details>)}</div></section>;}
 function Closing(){
   const editorial = usePageCopy('index', definition);
 return <section className="closing-scene"><img src={safeCopyUrl(editorial.closingInvitation.srcStudentsExploringScienceExhibits, "image")} alt={editorial.closingInvitation.altStudentsExploringScienceExhibits} loading="lazy"/><div><p className="eyebrow">{editorial.closingInvitation.april25th2027}</p><h2>{editorial.closingInvitation.question}<br/>{editorial.closingInvitation.research}<br/>{editorial.closingInvitation.placeHere}</h2><ArrowLink href={safeCopyUrl(editorial.closingInvitation.hrefTakePartEbs)} className="media-button">{editorial.closingInvitation.takePartEbs}</ArrowLink></div></section>;}

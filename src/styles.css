@@ -153,6 +153,8 @@ details:not(.site-menu)>summary{min-height:70px;font-size:18px}.faq-nav a{font-s
 .portrait--initials span{font-size:clamp(36px,5vw,64px);line-height:1;letter-spacing:-.04em}
 .organizing-team-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px}
 .organizing-team-grid .portrait{aspect-ratio:1/1}
+@media(min-width:1001px) and (max-width:1199px){.organizing-team-grid:has(> :nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1200px){.organizing-team-grid:has(> :nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:1000px){.organizing-team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:767px){.organizing-team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px}}
 @media(max-width:360px){.organizing-team-grid{grid-template-columns:1fr}}
@@ -498,6 +500,9 @@ details.dataset-howto>summary{min-height:56px;font-size:17px}
 .application-check label { display:inline-flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
 .application-check input { width:20px; height:20px; accent-color:var(--crimson); }
 .layout-account .page-heading { padding-bottom:32px; }
+.registration-choice { display:block; width:100%; max-width:30rem; min-height:48px; padding:10px; margin:8px 0 20px; background:white; color:var(--ink); font:inherit; border:1px solid var(--muted); border-radius:4px; }
+#student-eligibility { max-width:65ch; }
+#student-eligibility input[type="checkbox"] { width:1.1em; height:1.1em; vertical-align:middle; }
 .pending-application { padding-bottom:24px; }
 .pending-application > p, .account-welcome p { max-width:68ch; }
 .pending-application > .actions { margin-block:12px; }

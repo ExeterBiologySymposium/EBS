@@ -1,8 +1,10 @@
 import { usePageCopy, safeCopyUrl } from '../content/page-copy';
 import { definition } from '../content/copy/faq';
+import { useRegistrationStatus } from '../registration-status';
 import { ContactForm } from '../page-controls';
 
 export default function PageContent() {
+  const closed = useRegistrationStatus() !== 'open';
   const editorial = usePageCopy('faq', definition); return <div className="page-layout layout-faq">
   <section className="page-heading"><div className="shell">
     <p className="eyebrow">{editorial.pageHeading.faq}</p>
@@ -57,7 +59,7 @@ export default function PageContent() {
       <h2 className="faq-section__title" id="registration-title">{editorial.gettingStarted.gettingStarted}</h2>
       <div className="accordion">
         <details className="disclosure" id="registration-steps"><summary>{editorial.howDoISignUp.howDoISignUp}</summary>
-          <p>{editorial.howDoISignUp.signOrCreateAnAccountThen + " "}<a href={safeCopyUrl(editorial.howDoISignUp.hrefStudentRegistration)}>{editorial.howDoISignUp.studentRegistration}</a>{" " + editorial.howDoISignUp.submitGoogleFormUsingAccountEmail}</p>
+{closed ? <p>After December 11, students can apply through their school or present a completed research paper or poster. <a href="student-signup.html">Check eligibility</a>.</p> :           <p>{editorial.howDoISignUp.signOrCreateAnAccountThen + " "}<a href={safeCopyUrl(editorial.howDoISignUp.hrefStudentRegistration)}>{editorial.howDoISignUp.studentRegistration}</a>{" " + editorial.howDoISignUp.submitGoogleFormUsingAccountEmail}</p>}
         </details>
         <details className="disclosure" id="application-process"><summary>{editorial.whatHappensAfterIApply.whatHappensAfterIApply}</summary>
           <p>{editorial.whatHappensAfterIApply.ebsTeamReviewsApplicationEmailsIf + " "}<a href={safeCopyUrl(editorial.whatHappensAfterIApply.hrefAccountPage)}>{editorial.whatHappensAfterIApply.accountPage}</a>{editorial.whatHappensAfterIApply.acceptedAccountsCanCreateResearchFolder}</p>

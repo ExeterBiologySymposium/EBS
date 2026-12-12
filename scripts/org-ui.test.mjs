@@ -8,7 +8,14 @@ const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache
 try {
   const { AuthContext, initialAuth } = await vite.ssrLoadModule('/src/auth.tsx');
   const { App } = await vite.ssrLoadModule('/src/site.tsx');
-  const render = (state, page) => renderToString(h(AuthContext.Provider, { value: { ...initialAuth, ...state } }, h(App, { page }))).replaceAll('<!-- -->', '');
+  const { RegistrationStatusContext, individualRegistrationStatus } = await vite.ssrLoadModule('/src/registration-status.ts');
+  const beforeMidnight = Date.parse('2026-12-12T04:59:59.999Z');
+  const midnight = beforeMidnight + 1;
+  assert.equal(individualRegistrationStatus(beforeMidnight), 'open');
+  assert.equal(individualRegistrationStatus(midnight), 'closed');
+  const render = (state, page, time = beforeMidnight) => renderToString(h(RegistrationStatusContext.Provider, {
+    value: individualRegistrationStatus(time),
+  }, h(AuthContext.Provider, { value: { ...initialAuth, ...state } }, h(App, { page })))).replaceAll('<!-- -->', '');
   for (const teamAccess of ['checking', 'denied', 'unavailable', null]) {
     const html = render({ status: 'signed-in', access: 'accepted', teamAccess }, 'admin.html');
     assert(html.includes('<h1>EBS administration</h1>'));
@@ -69,6 +76,21 @@ try {
   assert.match(pendingAccount, /I submitted my form/);
   const acceptedAccount = render({ ...withProfile, access: 'accepted' }, 'account.html');
   assert.match(acceptedAccount, /Check your acceptance email/);
+  assert.match(acceptedAccount, /Contact your research mentor[\s\S]*Finalize your research question by[\s\S]*December 18, 2026/);
+  for (const page of ['register.html', 'student-signup.html', 'account.html']) {
+    const state = page === 'account.html' ? withProfile : { status: 'signed-out' };
+    const closed = render(state, page, midnight);
+    assert.match(closed, /Individual research-program registration is closed/);
+    assert.match(closed, /Register through your school/);
+    assert.match(closed, /Present completed research/);
+    assert.doesNotMatch(closed, /<iframe|vgtVrsBm1UbBhwtv9|TUim3zpv2AwUpLx87/);
+    if (page === 'account.html') assert.match(closed, /Check approval status/);
+  }
+  for (const page of ['schools.html', 'judges.html', 'contact.html', 'faq.html']) {
+    const closed = render({ status: 'signed-out' }, page, midnight);
+    assert.match(closed, /I want to apply as a student/);
+    assert.doesNotMatch(closed, /wXrjJJb6XEtWvqEu8|1FAIpQLScEdi8Tn|id="contact-form"/);
+  }
   assert.match(acceptedAccount, /exeterbiosymposium@gmail\.com.*spam folder/);
   assert.match(acceptedAccount, /href="https:\/\/discord\.gg\/Wu9SvxYs4y"[^>]*>Join the EBS Discord/);
   assert.doesNotMatch(acceptedAccount, /<iframe/);
@@ -103,9 +125,9 @@ try {
   const { initialFields } = await vite.ssrLoadModule('/src/content/fields.ts');
   assert.equal(embedded.origin + embedded.pathname, studentApplicationForm);
   const defaults = initialFields(definition);
-  const formWith = href => renderToString(h(AuthContext.Provider, { value: { ...initialAuth, ...withProfile } }, h(EditorialDefaults, {
+  const formWith = href => renderToString(h(RegistrationStatusContext.Provider, { value: 'open' }, h(AuthContext.Provider, { value: { ...initialAuth, ...withProfile } }, h(EditorialDefaults, {
     page: 'student-signup', content: { ...defaults, beforeApply: { ...defaults.beforeApply, hrefOpenStudentApplication: href } },
-  }, h(SignupPage))));
+  }, h(SignupPage)))));
   assert.equal(iframeUrl(formWith(shortStudentApplicationForm)).searchParams.get('entry.1433419627'), profile.verifiedEmail);
   const replacement = formWith('https://forms.gle/futureForm');
   assert.match(replacement, /href="https:\/\/forms\.gle\/futureForm"/);

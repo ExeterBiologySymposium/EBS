@@ -1,5 +1,6 @@
 import { usePageCopy, safeCopyUrl } from '../content/page-copy';
 import { definition } from '../content/copy/judges';
+import { RegistrationAudience } from '../registration-eligibility';
 import { RegistrationLink } from '../auth';
 
 export default function PageContent() {
@@ -36,9 +37,11 @@ export default function PageContent() {
   <section className="section"><div className="shell"><div className="next-step">
     <h2>{editorial.registerAsJudge.registerAsJudge}</h2>
     <p>{editorial.registerAsJudge.submitInterestFormEbsTeamWill}</p>
+    <RegistrationAudience audience="I want to volunteer as a judge">
     <div className="actions">
       <RegistrationLink className="button primary" href={safeCopyUrl(editorial.registerAsJudge.hrefExpressJudgeInterest, "google-form")}>{editorial.registerAsJudge.expressJudgeInterest}</RegistrationLink>
       <a className="button secondary" href={safeCopyUrl(editorial.registerAsJudge.hrefContactEbs)}>{editorial.registerAsJudge.contactEbs}</a>
     </div>
+    </RegistrationAudience>
   </div></div></section>
 </div>; }

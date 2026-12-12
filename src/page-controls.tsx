@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { RegistrationAudience } from './registration-eligibility';
 import { usePageCopyState } from './content/page-copy';
 import { ArrowDownRight, Check, Copy } from 'lucide-react';
 
@@ -56,7 +57,7 @@ function loadCaptcha(): Promise<HCaptchaApi> {
 
 export function ContactForm(props: { action: string; accessKey: string }) {
   const preview = usePageCopyState()?.preview;
-  return preview ? <button className="button" type="button" disabled>Send message</button> : <LiveContactForm {...props} />;
+  return preview ? <button className="button" type="button" disabled>Send message</button> : <RegistrationAudience audience="I have a question or need help"><LiveContactForm {...props} /></RegistrationAudience>;
 }
 function LiveContactForm({ action, accessKey }: { action: string; accessKey: string }) {
   const [state, setState] = useState<'idle'|'sending'|'sent'|'failed'|'captcha'>('idle');

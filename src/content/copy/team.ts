@@ -1,22 +1,24 @@
 import { copy, entries, group, url } from '../fields.js';
 
+export const researchMentorRole = 'EBS Research Mentor';
+
 export const definition = group("team", {
   organizingTeamMembers: entries('Organizing team members', group('Member', {
     name: copy('Name'), role: copy('Role'), year: copy('Class year'), initials: copy('Initials'),
     photo: url('Portrait URL', '', 'image', true),
   }), [
   {name:'Adaeze Acholonu',role:'Outreach and Media Associate',year:'2029',initials:'AA',photo:'/images/team/adaeze-acholonu.jpg'},
-  {name:'Cici Chen',role:'Research Associate',year:'2028',initials:'CC',photo:'/images/team/cici-chen.jpg'},
-  {name:'Oliver Choi',role:'Research Associate',year:'2029',initials:'OC',photo:'/images/team/oliver-choi.jpg'},
+  {name:'Cici Chen',role:researchMentorRole,year:'2028',initials:'CC',photo:'/images/team/cici-chen.jpg'},
+  {name:'Oliver Choi',role:researchMentorRole,year:'2029',initials:'OC',photo:'/images/team/oliver-choi.jpg'},
   {name:'Jake Cootey',role:'Research Associate',year:'2029',initials:'JC',photo:'/images/team/jake-cootey.jpg'},
   {name:'Elaine Fan',role:'Research Associate',year:'2029',initials:'EF',photo:'/images/team/elaine-fan.jpg'},
-  {name:'Jessica Fan',role:'Research Associate',year:'2029',initials:'JF',photo:'/images/team/jessica-fan.jpg'},
+  {name:'Jessica Fan',role:researchMentorRole,year:'2029',initials:'JF',photo:'/images/team/jessica-fan.jpg'},
   {name:'Derek Geng',role:'Outreach Associate',year:'2030',initials:'DG',photo:'/images/team/derek-geng.jpg'},
-  {name:'Dowan Kim',role:'Research Associate',year:'2029',initials:'DK',photo:'/images/team/dowan-kim.jpg'},
+  {name:'Dowan Kim',role:researchMentorRole,year:'2029',initials:'DK',photo:'/images/team/dowan-kim.jpg'},
   {name:'Esther Kim',role:'Outreach and Research Associate',year:'2029',initials:'EK',photo:'/images/team/esther-kim.jpg'},
   {name:'Margaux Morgan',role:'Outreach and Media Associate',year:'2029',initials:'MM',photo:'/images/team/margaux-morgan.jpg'},
-  {name:'Avni Murarka',role:'Research Associate',year:'2028',initials:'AM',photo:'/images/team/avni-murarka.jpg'},
-  {name:'Scarlett Reddy',role:'Research Associate',year:'2029',initials:'SR',photo:'/images/team/scarlett-reddy.jpg'},
+  {name:'Avni Murarka',role:researchMentorRole,year:'2028',initials:'AM',photo:'/images/team/avni-murarka.jpg'},
+  {name:'Scarlett Reddy',role:researchMentorRole,year:'2029',initials:'SR',photo:'/images/team/scarlett-reddy.jpg'},
   {name:'Olivia Wang',role:'Social Media Associate',year:'2029',initials:'OW',photo:'/images/team/olivia-wang.jpg'}
 ], { titleKey: 'name' }),
   pageHeading: group("Page heading", {
@@ -54,8 +56,8 @@ export const definition = group("team", {
     alfredHHayes25JeanM: copy("Text · Alfred H. Hayes ’25 and Jean M. Hayes Teaching Chair in Science", "Alfred H. Hayes ’25 and Jean M. Hayes Teaching Chair in Science"),
     mitPhDBiology20: copy("Text · MIT Ph.D. Biology ’20", "MIT Ph.D. Biology ’20"),
     phillipsExeterAcademy: copy("Text · Phillips Exeter Academy", "Phillips Exeter Academy"),
-    organizingTeam: copy("Heading · Organizing Team", "Organizing Team"),
-    organizingTeamSupportsResearchCurriculumOutreach: copy("Text · The organizing team supports research curriculum, outreach,…", "The organizing team supports research curriculum, outreach, logistics, and media."),
+    organizingTeam: copy("Heading · Associates", "Associates"),
+    organizingTeamSupportsResearchCurriculumOutreach: copy("Text · Associates support research curriculum, outreach,…", "Associates support research curriculum, outreach, logistics, and media."),
     class: copy("Text · Class of", "Class of"),
     altEgbcClubMembersVisitingBroad: copy("Image description", "EGBC club members visiting Broad Institute"),
     srcEgbcClubMembersVisitingBroad: url("Image URL · EGBC club members visiting Broad Institute", "/images/team/ebs-team-broad-institute.jpg", "image"),

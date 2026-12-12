@@ -1,6 +1,8 @@
 export const symposiumVenue = 'Phillips Exeter Academy — Phelps Lobby and Grainger.';
 export const studentRegistrationDeadline = { date: '2026-12-11', label: 'December 11, 2026' };
 
+export const researchQuestionDeadline = { date: '2026-12-18', label: 'Friday, December 18, 2026' };
+
 export type ScheduleRow = { time: string; event: string; location: string };
 
 export function ensureKeynote(rows: ScheduleRow[]): ScheduleRow[] {

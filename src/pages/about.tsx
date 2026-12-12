@@ -85,7 +85,7 @@ export default function PageContent() {
 <div className={"step__num"}>{"2"}</div>
 <div className={"step__body"}>
 <p className={"step__title"}>{editorial.twoPartsEbs.threeCheckpointsDecember2026April2027}</p>
-<p>{editorial.twoPartsEbs.submitProjectIdeaPlanDecember18}</p>
+<p>Finalize your research question by December 18, 2026. {editorial.twoPartsEbs.submitProjectIdeaPlanDecember18}</p>
 </div>
 </div>
 <div className={"step"}>
@@ -142,7 +142,7 @@ export default function PageContent() {
 <h2>{editorial.takePartApril25th2027.takePartApril25th2027}</h2>
 <p>{editorial.takePartApril25th2027.whetherReReadyStartResearchJourney}</p>
 <div className={"actions"}>
-<a className={"button primary"} href={safeCopyUrl(editorial.takePartApril25th2027.hrefRegisterInterest)}>{editorial.takePartApril25th2027.registerInterest}</a>
+<a className={"button primary"} href={safeCopyUrl(editorial.takePartApril25th2027.hrefRegisterInterest)}>Check registration eligibility</a>
 <a className={"button secondary"} href={safeCopyUrl(editorial.takePartApril25th2027.hrefMeetTeam)}>{editorial.takePartApril25th2027.meetTeam}</a>
 </div>
 </div>

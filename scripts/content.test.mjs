@@ -6,8 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
-let access, model, view, auth, createContentHandlers, createContentStore, initialContent, editorialDefinitions;
+let RegistrationStatusContext, access, model, view, auth, createContentHandlers, createContentStore, initialContent, editorialDefinitions;
 try {
+  ({ RegistrationStatusContext } = await vite.ssrLoadModule('/src/registration-status.ts'));
   access = await vite.ssrLoadModule('/server/access.ts');
   model = await vite.ssrLoadModule('/src/content/model.ts');
   view = await vite.ssrLoadModule('/src/content/view.tsx');
@@ -20,7 +21,7 @@ let PGlite;
 try { ({ PGlite } = await import('@electric-sql/pglite')); } catch { /* Optional local PostgreSQL test runtime. */ }
 
 const origin = 'https://ebs.test';
-const render = (element, state = { status: 'signed-out' }) => renderToStaticMarkup(h(auth.AuthContext.Provider, { value: { ...auth.initialAuth, ...state } }, element));
+const render = (element, state = { status: 'signed-out' }, registration = 'open') => renderToStaticMarkup(h(RegistrationStatusContext.Provider, { value: registration }, h(auth.AuthContext.Provider, { value: { ...auth.initialAuth, ...state } }, element)));
 const lesson = (sections, extra = {}) => ({ eyebrow: '', title: 'Python', lead: '', sections, ...extra });
 const text = (body, links = [], extra = {}) => ({ type: 'text', heading: '', body: { text: body, links }, highlight: false, ...extra });
 const issuesFor = (page, value) => model.contentIssues(page, value).map(issue => issue.path);
@@ -44,6 +45,10 @@ test('initial content validates and preserves the latest copy, layout and access
   assert.ok(accepted.includes('href="student-signup.html">Student registration</a>'));
   const alternate = render(h(view.PublishedPage, { page: 'researchers', initial: { ...research, registrationUrl: 'https://forms.gle/AlternateForm' } }), { status: 'signed-in', access: 'accepted' });
   assert.ok(alternate.includes('href="https://forms.gle/AlternateForm" target="_blank" rel="noopener noreferrer"'));
+  const closed = render(h(view.ResearchView, { content: { ...research, registrationUrl: 'https://forms.gle/AlternateForm' } }), { status: 'signed-in' }, 'closed');
+  assert.doesNotMatch(closed, /AlternateForm|Sign in and submit your individual student application/);
+  assert.match(closed, /Check student eligibility/);
+  assert.match(research.timeline.entries[3].description.text, /research question/);
   assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Dataset library (accepted students)</a>'));
   const resources = render(h(view.LessonView, { content: initialContent.resources }));
   assert.equal(resources.match(/<img /g).length, 2);
@@ -307,6 +312,7 @@ test('published Student research copy receives the applicant guidance and Datase
   const content = structuredClone(initialContent.researchers);
   content.registration.secondaryLabel = 'Browse the Dataset library';
   content.support.body.text = content.support.body.text.split('\n\n').filter(paragraph => !paragraph.startsWith('While you wait for your EBS research document')).join('\n\n');
+  content.timeline.entries[3].description.text = 'Submit your project idea and research plan. All four EBS co-heads review the submission and provide detailed written feedback for the next stage.';
   content.title = 'Our student research program';
   await store.saveDraft('researchers', 0, content, editor);
   await store.publish('researchers', 1, editor);

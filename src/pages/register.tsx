@@ -5,16 +5,23 @@ import { AuthContext } from '../auth';
 import { safeReturnTo } from '../access-policy';
 import AccountPage from './account';
 import { AccessNotice } from '../auth';
+import { ClosedStudentRegistration } from '../registration-eligibility';
+import { useRegistrationStatus } from '../registration-status';
 
 export default function PageContent() {
   const editorial = usePageCopy('register', definition);
   const preview = usePageCopyState()?.preview;
   const {status}=useContext(AuthContext);
+  const registration = useRegistrationStatus();
   useEffect(()=>{
-    if(preview || status!=='signed-in') return;
+    if(preview || status!=='signed-in' || registration!=='open') return;
     const returnTo=safeReturnTo(new URLSearchParams(window.location.search).get('returnTo'));
     window.location.replace('/account.html'+(returnTo?'?'+new URLSearchParams({returnTo}):''));
-  },[status, preview]);
+  },[status, preview, registration]);
+  if (registration === 'closed') return <div className="page-layout layout-register"><div className="shell">
+    <section className="page-heading"><h1>{editorial.pageHeading.title}</h1></section>
+    <section className="registration-focus"><ClosedStudentRegistration /></section>
+  </div></div>;
   if(status==='signed-in') return <AccountPage/>;
   if(status!=='signed-out') return <div className="page-layout shell"><section className="page-heading"><h1>{status==='loading'?'Checking your account…':'Sign-in unavailable'}</h1><p role="status">{status==='loading'?'Please wait while we check your account.':'Try again later, or contact the EBS team.'}</p><p><a href={safeCopyUrl(editorial.pageHeading.hrefContactEbsTeam)}>{editorial.pageHeading.contactEbsTeam}</a></p></section></div>;
   return <div className="page-layout layout-register">

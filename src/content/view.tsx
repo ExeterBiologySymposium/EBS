@@ -1,3 +1,4 @@
+import { useRegistrationStatus } from '../registration-status';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { PenLine } from 'lucide-react';
 import { AuthContext, LearningLink, RegistrationLink } from '../auth';
@@ -22,6 +23,7 @@ function Lines({ text }: { text: string }) {
   return <>{text.split('\n').flatMap((part, index) => index ? [<br key={index} />, part] : [part])}</>;
 }
 function ResearchRegistrationLink({ href, children }: { href: string; children: ReactNode }) {
+  if (useRegistrationStatus() !== 'open') return <a className="button primary" href="student-signup.html">Check student eligibility</a>;
   if (isStudentApplicationUrl(href)) return <a className="button primary" href="student-signup.html">{children}</a>;
   if (urlProblem(href, 'form')) return null;
   return <RegistrationLink className="button primary" href={href}>{children}</RegistrationLink>;
@@ -51,6 +53,7 @@ function Checklist({ items }: { items: string[] }) {
 
 export function ResearchView({ content }: { content: ResearchContent }) {
   const { overview, timeline, formats, support, registration } = content;
+  const closed = useRegistrationStatus() !== 'open';
   const half = Math.ceil(timeline.entries.length / 2);
   const columns = [timeline.entries.slice(0, half), timeline.entries.slice(half)].filter(column => column.length);
   return <>
@@ -80,7 +83,7 @@ export function ResearchView({ content }: { content: ResearchContent }) {
           <div className="timeline__date">{entry.date}</div>
           <div className="timeline__title">{entry.title}</div>
           {/* One paragraph stays a direct grid child, matching the original layout. */}
-          {paragraphs(entry.description.text).length > 1 ? <div className="timeline__description"><RichTextView value={entry.description} /></div> : <RichTextView value={entry.description} />}
+          {closed && entry.title === 'Student Registration Opens' ? <p>Individual applications closed at the end of December 11, 2026.</p> : paragraphs(entry.description.text).length > 1 ? <div className="timeline__description"><RichTextView value={entry.description} /></div> : <RichTextView value={entry.description} />}
         </div>)}
       </div>)}</div>}
     </div></section>}
@@ -106,8 +109,8 @@ export function ResearchView({ content }: { content: ResearchContent }) {
       </div>
     </div></div></section>
     {(registration.heading || registration.text || registration.buttonLabel || registration.secondaryLabel) && <section className="section"><div className="shell"><div className="next-step">
-      {registration.heading && <h2>{registration.heading}</h2>}
-      {registration.text && <p><Lines text={registration.text} /></p>}
+      {closed ? <h2>Student eligibility</h2> : registration.heading && <h2>{registration.heading}</h2>}
+      {closed ? <p>After December 11, students can register through their school or apply solely to present a completed research paper or poster.</p> : registration.text && <p><Lines text={registration.text} /></p>}
       {(registration.buttonLabel || registration.secondaryLabel) && <div className="actions">
         {registration.buttonLabel && <ResearchRegistrationLink href={content.registrationUrl}>{registration.buttonLabel}</ResearchRegistrationLink>}
         {registration.secondaryLabel && <LearningLink className="button secondary" href={registration.secondaryPage}>{registration.secondaryLabel}</LearningLink>}

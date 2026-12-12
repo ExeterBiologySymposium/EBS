@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 // as a fake Accepted member. It never contacts Clerk, the content API or any database.
 // Run: node scripts/datasets-browser-fixture.mjs, then open http://127.0.0.1:4182/datasets.html
 const root = resolve(import.meta.dirname, '..');
-const pages = ['datasets.html', 'account.html', 'contact.html', 'faq.html', 'index.html', 'register.html', 'student-signup.html', 'events.html', 'schedule.html'];
+const pages = ['datasets.html', 'account.html', 'contact.html', 'faq.html', 'index.html', 'register.html', 'student-signup.html', 'events.html', 'schedule.html', 'schools.html', 'judges.html', 'researchers.html', 'about.html'];
 const vite = await createServer({
   root, configLoader: 'runner', cacheDir: resolve(root, '.vite-qa'),
   optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'motion/react', 'lucide-react', '@vercel/analytics/react'] },

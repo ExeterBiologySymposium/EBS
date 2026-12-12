@@ -5,12 +5,15 @@ import { AuthContext } from '../auth';
 import { ApplicationSubmissionCheck } from '../application-progress';
 import { StudentApplicationForm } from '../student-application-form';
 import { studentApplicationForm } from '../content/urls';
-import { studentRegistrationDeadline } from '../schedule-details';
+import { ClosedStudentRegistration } from '../registration-eligibility';
+import { useRegistrationStatus } from '../registration-status';
+import { researchQuestionDeadline, studentRegistrationDeadline } from '../schedule-details';
 const ParticipantHelp = lazy(() => import('../content/readers/participant-help'));
 const AcceptedAccount = lazy(() => import('./accepted-account'));
 
 export default function AccountPage() {
   const editorial = usePageCopy('account', definition);
+  const registration = useRegistrationStatus();
   const copyState = usePageCopyState();
   const preview = copyState?.preview;
   const publishedFormUrl = copyState?.content.studentApplicationUrl;
@@ -31,7 +34,7 @@ export default function AccountPage() {
           {teamAccess === 'allowed' && editorial.team && <a className="button secondary" href={safeCopyUrl(editorial.team.hrefManageParticipants)}>{editorial.team.manageParticipants}</a>}
           {teamAccess === 'allowed' && editorial.team && <a className="button secondary" href={safeCopyUrl(editorial.team.hrefEditWebsiteContent)}>{editorial.team.editWebsiteContent}</a>}
         </>}
-        <a className="button secondary" href={safeCopyUrl(editorial.pageHeading.hrefContactEbsTeam)}>{editorial.pageHeading.contactEbsTeam}</a>
+        {(!pending || registration === 'open') && <a className="button secondary" href={safeCopyUrl(editorial.pageHeading.hrefContactEbsTeam)}>{editorial.pageHeading.contactEbsTeam}</a>}
       </div>
   );
   return <div className="page-layout layout-account">
@@ -39,12 +42,15 @@ export default function AccountPage() {
       {!accepted && !pending && accountActions}
     </div></section>
     {pending && <section className="shell pending-application" aria-labelledby="pending-application-title">
-      <h2 id="pending-application-title">{editorial.pendingAccount.applicationHeading}</h2>
-      <p>Student registration closes <time dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time>.</p>
-      <p>{editorial.pendingAccount.applicationInstructions}</p>
+      <h2 id="pending-application-title">{registration === 'open' ? editorial.pendingAccount.applicationHeading : 'Student application'}</h2>
+      {registration === 'open' && <>
+        <p>Student registration closes <time dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time> at midnight Eastern, at the end of the day.</p>
+        <p>{editorial.pendingAccount.applicationInstructions}</p>
+      </>}
+      {registration === 'closed' && <ClosedStudentRegistration />}
       <p>{editorial.pendingAccount.reviewInstructions}</p>
       <div className="actions">{checkApproval}</div>
-      <StudentApplicationForm href={formUrl} label={editorial.pendingAccount.applicationNewTab} />
+      {registration === 'open' && <StudentApplicationForm href={formUrl} label={editorial.pendingAccount.applicationNewTab} />}
       <ApplicationSubmissionCheck />
     </section>}
     {pending && <section className="section" aria-labelledby="pending-help-title"><div className="shell reading">
@@ -52,15 +58,19 @@ export default function AccountPage() {
       <details className="disclosure" id="pending-access"><summary>{editorial.pendingAccount.whyMyAccountPending}</summary>
         <p>{editorial.pendingAccount.ebsTeamReviewsApplicationsBeforeApproving}</p>
       </details>
-      <details className="disclosure" id="application-process"><summary>{editorial.pendingAccount.haveICompletedMyApplication}</summary>
+      {registration === 'open' && <details className="disclosure" id="application-process"><summary>{editorial.pendingAccount.haveICompletedMyApplication}</summary>
         <p>{editorial.pendingAccount.creatingAnAccountOnlyFirstStep + " "}<a href={safeCopyUrl(editorial.pendingAccount.hrefStudentRegistration)}>{editorial.pendingAccount.studentRegistration}</a>{editorial.pendingAccount.usingSameEmailAsTheirEbs}</p>
-      </details>
+      </details>}
       <details className="disclosure" id="approved-access"><summary>{editorial.pendingAccount.iReceivedApprovalWhyAmI}</summary>
         <p>{editorial.pendingAccount.signWithAccountMatchingApplicationEmail + " "}<strong>{editorial.pendingAccount.checkApprovalStatus}</strong>{" " + editorial.pendingAccount.aboveIfItStillShowsPending + " "}<a href={safeCopyUrl(editorial.pendingAccount.hrefContactEbsTeam)}>{editorial.pendingAccount.contactEbsTeam}</a>{editorial.pendingAccount.ifHaveNotHeardBackWithin}</p>
       </details>
     </div></section>}
     {pending && <div className="shell account-secondary">{accountActions}</div>}
     {accepted && <>
+      <section className="shell pending-application" aria-labelledby="research-next-steps">
+        <h2 id="research-next-steps">Start your research</h2>
+        <p>Contact your research mentor. Finalize your research question by <time dateTime={researchQuestionDeadline.date}>{researchQuestionDeadline.label}</time>.</p>
+      </section>
       <section className="shell account-welcome" aria-labelledby="acceptance-email-title">
         <div><h2 id="acceptance-email-title">{editorial.acceptedStatus.emailHeading}</h2><p>{editorial.acceptedStatus.emailInstructions}</p></div>
         <a className="button primary" href={safeCopyUrl(editorial.acceptedStatus.hrefJoinEbsDiscord)} target="_blank" rel="noopener noreferrer">{editorial.acceptedStatus.joinEbsDiscord}</a>

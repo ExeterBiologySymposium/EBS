@@ -1,7 +1,26 @@
 import { usePageCopy, safeCopyUrl } from '../content/page-copy';
-import { definition } from '../content/copy/team';
+import { definition, researchMentorRole } from '../content/copy/team';
 export default function PageContent() {
-  const editorial = usePageCopy('team', definition); return <div className="page-layout layout-team">
+  const editorial = usePageCopy('team', definition);
+  const mentors = editorial.organizingTeamMembers.filter(member => member.role === researchMentorRole);
+  const associates = editorial.organizingTeamMembers.filter(member => member.role !== researchMentorRole);
+
+  function memberGrid(members: typeof editorial.organizingTeamMembers) {
+    return <div className="grid organizing-team-grid">
+      {members.map(member => <div className="person text-block" key={member.name}>
+        <div className={`portrait${member.photo ? '' : ' portrait--initials'}`} aria-hidden={!member.photo}>
+          {member.photo
+            ? <img alt={member.name} decoding="async" height="4032" loading="lazy" src={safeCopyUrl(member.photo, "image")} width="2688" />
+            : <span>{member.initials}</span>}
+        </div>
+        <h3>{member.name}</h3>
+        <p className="role">{member.role}</p>
+        <p className="grade">{editorial.leadership.class} {member.year}</p>
+      </div>)}
+    </div>;
+  }
+
+  return <div className="page-layout layout-team">
 <section className={"page-heading"}>
 <div className={"shell"}>
 <h1>{editorial.pageHeading.title}</h1>
@@ -78,16 +97,15 @@ export default function PageContent() {
 </div>
 </div>
 </div>
-<h2 className={"team-section-title"}>{editorial.leadership.organizingTeam}</h2>
+{mentors.length > 0 && <>
+<h2 className="team-section-title">EBS Research Mentors</h2>
+{memberGrid(mentors)}
+</>}
+{associates.length > 0 && <>
+<h2 className="team-section-title">{editorial.leadership.organizingTeam}</h2>
 <p>{editorial.leadership.organizingTeamSupportsResearchCurriculumOutreach}</p>
-<div className={"grid organizing-team-grid"}>
-{editorial.organizingTeamMembers.map(member=><div className="person text-block" key={member.name}>
-<div className={`portrait${member.photo ? '' : ' portrait--initials'}`} aria-hidden={!member.photo}>{member.photo ? <img alt={member.name} decoding="async" height="4032" loading="lazy" src={safeCopyUrl(member.photo, "image")} width="2688" /> : <span>{member.initials}</span>}</div>
-<h3>{member.name}</h3>
-<p className="role">{member.role}</p>
-<p className="grade">{editorial.leadership.class + " "}{member.year}</p>
-</div>)}
-</div>
+{memberGrid(associates)}
+</>}
 <figure className={"group-photo"}>
 <img alt={editorial.leadership.altEgbcClubMembersVisitingBroad} decoding={"async"} height={"2752"} loading={"lazy"} src={safeCopyUrl(editorial.leadership.srcEgbcClubMembersVisitingBroad, "image")} width={"4128"} />
 <figcaption>{editorial.leadership.egbcClubMembersAtBroadInstitute}</figcaption>

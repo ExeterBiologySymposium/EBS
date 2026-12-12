@@ -2,6 +2,12 @@
 
 Students sign in to EBS and submit the embedded form on their Pending Account page or on [Student registration](https://www.exeterbiosymposium.page/student-signup.html). Google Forms fills the available EBS profile name and verified primary email. Students can use the new-tab link if Google asks them to sign in or they need to enter their answers manually. The Team reviews applications in the form's private responses. Staff approve access in **EBS administration → Participants** and send welcome emails from the EBS inbox. Accepted Account shows the sender address and the Discord invite.
 
+## December 11 deadline
+
+Use the response timestamp in Exeter time. Review submissions received before 12:00 a.m. EST on December 12, 2026 normally. After that point, share the [individual application](https://forms.gle/vgtVrsBm1UbBhwtv9) privately with participating school coordinators for distribution. Confirm each late applicant with their school contact before approval, including anyone using a saved form link. Disregard applications sent through other forms.
+
+[Symposium-only presenters](https://forms.gle/TUim3zpv2AwUpLx87) must have a completed research paper or poster. Review those submissions separately from research-program admission.
+
 ## Review and welcome a student
 
 1. Open the student's form response and review the application. Use the **Researcher Email** to find their verified EBS account in **Participants → Add or invite participant**. Ask the student to confirm their EBS account email if you cannot match the application to a verified account.
