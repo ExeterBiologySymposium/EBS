@@ -1,7 +1,7 @@
 import { usePageCopy, usePageCopyState } from '../content/page-copy';
 import { definition } from '../content/copy/admin';
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { AuthContext } from '../auth';
+import { AuthContext, type AuthStatus, type TeamAccess } from '../auth';
 import { adminMessage, adminRequest, lostTeamAccess } from '../admin-api';
 import { AdminResearchDocumentImport } from '../admin-research-document-import';
 import { folderLinkMaxLength, validFolderLink } from '../folder-link';
@@ -20,7 +20,36 @@ function resultMessage(result: Result): string {
   if (result.state === 'already-invited') return `An invitation to ${label(result.destination)} already exists. No additional invitation was sent.`;
   if (result.state === 'already-accepted') return 'This participant is already Accepted. Their access has not been downgraded.';
   if (result.state === 'already-member') return `This participant already belongs to ${label(result.destination)}.`;
-  return result.state === 'invited' ? `Invitation sent to ${label(result.destination)}. Membership begins when the invitation is accepted.` : `Added to ${label(result.destination)}${result.destination === 'accepted' ? '. EBS resource access is now granted.' : ' for review.'}`;
+  if (result.state === 'invited') return `Invitation sent to ${label(result.destination)}. Membership begins when the invitation is accepted.`;
+  return `Added to ${label(result.destination)}${result.destination === 'accepted' ? '. EBS resource access is now granted.' : ' for review.'}`;
+}
+const capacityText: Record<Availability[Destination], string> = {
+  'space-available': 'Space available',
+  'will-create': 'A new list will be created',
+  'capacity-reached': 'Capacity reached',
+  'needs-review': 'Allocation needs owner review',
+};
+function lookupSummary(lookup: Lookup) {
+  if (lookup.mode === 'invite') return `Send an email invitation to ${lookup.email}.`;
+  return `Existing verified account: ${lookup.name ? lookup.name + ' · ' : ''}${lookup.email}`;
+}
+function lookupOutcome(lookup: Lookup, destination: Destination) {
+  if (lookup.mode === 'invite') return `They will join ${label(destination)} when they accept the invitation${destination === 'accepted' ? ', granting access to EBS resources.' : ' and wait for review.'}`;
+  return destination === 'accepted'
+    ? 'Adding this account to Accepted grants access immediately.'
+    : 'This account will enter Pending for review. Already Accepted accounts keep their access.';
+}
+function addButtonLabel(busy: 'lookup' | 'save' | null, lookup: Lookup | null, destination: Destination) {
+  if (busy === 'lookup') return 'Looking up account…';
+  if (busy === 'save') return 'Saving…';
+  if (!lookup) return 'Look up account';
+  return lookup.mode === 'add' ? `Add to ${label(destination)}` : `Send ${label(destination)} invitation`;
+}
+function teamGateText(status: AuthStatus, teamAccess: TeamAccess) {
+  if (status === 'signed-out') return 'Sign in with your EBS Team account to continue.';
+  if (status === 'loading' || teamAccess === 'checking') return 'Checking team access…';
+  if (teamAccess === 'denied') return 'This page is available to members of EBS Team.';
+  return 'Team access is unavailable. Try again or contact the EBS account owner.';
 }
 function Pagination({ page, busy, onChange }: { page: Page<unknown>; busy: boolean; onChange(cursor: string | null): void }) {
   return <div className="actions admin-pagination" aria-label="Pagination">
@@ -50,7 +79,13 @@ function AddParticipant({ revision, onChanged, onDenied }: { revision: number; o
   useEffect(() => {
     const controller = new AbortController();
     setAvailability(null); setCapacityError('');
-    adminRequest<Availability>('action=availability', { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setAvailability(value); }).catch(error => { if (!controller.signal.aborted) { if (lostTeamAccess(error)) onDenied(); else setCapacityError(adminMessage(error)); } });
+    adminRequest<Availability>('action=availability', { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setAvailability(value); })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        if (lostTeamAccess(error)) onDenied();
+        else setCapacityError(adminMessage(error));
+      });
     return () => controller.abort();
   }, [revision, onDenied]);
   const capacity = availability?.[destination];
@@ -65,7 +100,10 @@ function AddParticipant({ revision, onChanged, onDenied }: { revision: number; o
         if (mounted.current) setLookup(value);
       } else {
         if (!open) return;
-        const value = await adminRequest<Result>('', { body: lookup.mode === 'add' ? { action: 'add', userId: lookup.userId, email: lookup.email, destination } : { action: 'invite', email: lookup.email, destination } });
+        const body = lookup.mode === 'add'
+          ? { action: 'add', userId: lookup.userId, email: lookup.email, destination }
+          : { action: 'invite', email: lookup.email, destination };
+        const value = await adminRequest<Result>('', { body });
         if (!mounted.current) return;
         setMessage(resultMessage(value));
         if (value.state === 'added' || value.state === 'invited') { setEmail(''); setLookup(null); }
@@ -74,17 +112,26 @@ function AddParticipant({ revision, onChanged, onDenied }: { revision: number; o
     } catch (error) { if (mounted.current) { if (lostTeamAccess(error)) onDenied(); else { setMessage(adminMessage(error)); setLookup(null); } } }
     finally { busyRef.current = false; if (mounted.current) setBusy(null); }
   }
+  const { addOrInvite } = editorial;
   return <section className="section admin-add"><div className="shell">
-    <h2>{editorial.addOrInvite.addOrInviteParticipant}</h2><p>{editorial.addOrInvite.choosePendingReviewOrAcceptedGrant}</p>
+    <h2>{addOrInvite.addOrInviteParticipant}</h2>
+    <p>{addOrInvite.choosePendingReviewOrAcceptedGrant}</p>
     <form className="admin-invite" onSubmit={submit}>
-      <label htmlFor="participant-email">{editorial.addOrInvite.participantEmail}</label>
-      <input id="participant-email" type="email" required maxLength={254} value={email} onChange={event => { setEmail(event.target.value); setLookup(null); setMessage(''); }} disabled={!!busy} autoComplete="email" />
-      <label htmlFor="participant-destination">{editorial.addOrInvite.destination}</label>
-      <select id="participant-destination" value={destination} disabled={!!busy} onChange={event => setDestination(event.target.value as Destination)}><option value="pending">{editorial.addOrInvite.pending}</option><option value="accepted">{editorial.addOrInvite.accepted}</option></select>
-      <p id="destination-capacity" role="status">{capacity === 'space-available' ? 'Space available' : capacity === 'will-create' ? 'A new list will be created' : capacity === 'capacity-reached' ? 'Capacity reached' : capacity === 'needs-review' ? 'Allocation needs owner review' : capacityError || 'Checking capacity…'}</p>
-      {capacityError && <button className="button secondary" type="button" onClick={onChanged}>{editorial.addOrInvite.retryCapacityCheck}</button>}
-      {lookup && <div className="admin-lookup" role="status"><p>{lookup.mode === 'add' ? `Existing verified account: ${lookup.name ? lookup.name + ' · ' : ''}${lookup.email}` : `Send an email invitation to ${lookup.email}.`}</p><p>{lookup.mode === 'add' ? destination === 'accepted' ? 'Adding this account to Accepted grants access immediately.' : 'This account will enter Pending for review. Already Accepted accounts keep their access.' : `They will join ${label(destination)} when they accept the invitation${destination === 'accepted' ? ', granting access to EBS resources.' : ' and wait for review.'}`}</p></div>}
-      <button className="button" type="submit" disabled={!!busy || !!lookup && !open} aria-describedby="destination-capacity">{busy === 'lookup' ? 'Looking up account…' : busy === 'save' ? 'Saving…' : !lookup ? 'Look up account' : lookup.mode === 'add' ? `Add to ${label(destination)}` : `Send ${label(destination)} invitation`}</button>
+      <label htmlFor="participant-email">{addOrInvite.participantEmail}</label>
+      <input id="participant-email" type="email" required maxLength={254} value={email}
+        onChange={event => { setEmail(event.target.value); setLookup(null); setMessage(''); }} disabled={!!busy} autoComplete="email" />
+      <label htmlFor="participant-destination">{addOrInvite.destination}</label>
+      <select id="participant-destination" value={destination} disabled={!!busy} onChange={event => setDestination(event.target.value as Destination)}>
+        <option value="pending">{addOrInvite.pending}</option>
+        <option value="accepted">{addOrInvite.accepted}</option>
+      </select>
+      <p id="destination-capacity" role="status">{(capacity && capacityText[capacity]) || capacityError || 'Checking capacity…'}</p>
+      {capacityError && <button className="button secondary" type="button" onClick={onChanged}>{addOrInvite.retryCapacityCheck}</button>}
+      {lookup && <div className="admin-lookup" role="status">
+        <p>{lookupSummary(lookup)}</p>
+        <p>{lookupOutcome(lookup, destination)}</p>
+      </div>}
+      <button className="button" type="submit" disabled={!!busy || !!lookup && !open} aria-describedby="destination-capacity">{addButtonLabel(busy, lookup, destination)}</button>
     </form>
     <p className="admin-result" role="status" aria-live="polite">{message}</p>
   </div></section>;
@@ -168,7 +215,13 @@ function ParticipantList({ group, revision, onChanged, onDenied }: { group: Dest
   const mounted = useMounted();
   useEffect(() => {
     const controller = new AbortController(); setPage(null); setError('');
-    adminRequest<Page<Participant>>(`action=members&group=${group}` + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setPage(value); }).catch(reason => { if (!controller.signal.aborted) { if (lostTeamAccess(reason)) onDenied(); else setError(adminMessage(reason)); } });
+    adminRequest<Page<Participant>>(`action=members&group=${group}` + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setPage(value); })
+      .catch(reason => {
+        if (controller.signal.aborted) return;
+        if (lostTeamAccess(reason)) onDenied();
+        else setError(adminMessage(reason));
+      });
     return () => controller.abort();
   }, [group, cursor, revision, reload, onDenied]);
   async function accept(member: Participant) {
@@ -202,7 +255,13 @@ function InvitationList({ revision, onDenied }: { revision: number; onDenied(): 
   const [error, setError] = useState(''); const [reload, setReload] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); setPage(null); setError('');
-    adminRequest<Page<Invitation>>('action=invitations' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setPage(value); }).catch(reason => { if (!controller.signal.aborted) { if (lostTeamAccess(reason)) onDenied(); else setError(adminMessage(reason)); } });
+    adminRequest<Page<Invitation>>('action=invitations' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setPage(value); })
+      .catch(reason => {
+        if (controller.signal.aborted) return;
+        if (lostTeamAccess(reason)) onDenied();
+        else setError(adminMessage(reason));
+      });
     return () => controller.abort();
   }, [cursor, revision, reload, onDenied]);
   return <><h2>Outstanding invitations</h2>{error ? <div role="alert"><p>{error}</p><button className="button secondary" type="button" onClick={() => setReload(value => value + 1)}>Retry invitation list</button></div> : !page ? <p role="status">Loading invitations…</p> : <>
@@ -231,7 +290,11 @@ function AdminWorkspace({ teamOrganizationId }: { teamOrganizationId: string }) 
   // The workspace follows the URL. Site navigation re-renders this component; hash links (including
   // Clerk's Team settings routes) only fire hashchange. Back/Forward is left to the site navigation,
   // so the website editor can still ask about unsaved changes before it closes.
-  useEffect(() => { const update = () => setLocationChange(value => value + 1); window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
+  useEffect(() => {
+    const update = () => setLocationChange(value => value + 1);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
   if (revoked) return <section className="section"><div className="shell" role="alert"><p>{editorial.workspace.teamAccessHasChangedAdministrativeData}</p><a href="account.html">{editorial.workspace.returnAccount}</a></div></section>;
   const workspace = currentWorkspace();
   return <>
@@ -256,20 +319,43 @@ function AdminWorkspace({ teamOrganizationId }: { teamOrganizationId: string }) 
 
 export default function AdminPage() {
   const editorial = usePageCopy('admin', definition);
-
   const preview = usePageCopyState();
-  const { status, teamAccess, teamOrganizationId, signIn, refreshAccess } = useContext(AuthContext);
+  const { status, teamAccess, teamOrganizationId } = useContext(AuthContext);
   const allowed = status === 'signed-in' && teamAccess === 'allowed' && !!teamOrganizationId;
-  return <div className="page-layout layout-admin"><section className="page-heading"><div className="shell"><p className="eyebrow">{editorial.pageHeading.ebsTeam}</p><h1>{editorial.pageHeading.title}</h1><p className="lead">{editorial.pageHeading.manageParticipantsInvitationsEditWebsiteContent}</p><a href="account.html">{editorial.pageHeading.backAccount}</a></div></section>
-    {preview?.preview ? <><nav className="shell admin-sections" aria-label="Administration sections">
-      <span>{editorial.workspace.participants}</span><span>{editorial.workspace.websiteContent}</span><span>{editorial.workspace.teamOrganizationSettings}</span>
-    </nav><section className="section"><div className="shell">
-      {preview.workspace === 'participants' ? <><h2>{editorial.addOrInvite.addOrInviteParticipant}</h2>
-        <p>{editorial.addOrInvite.choosePendingReviewOrAcceptedGrant}</p>
-        <label>{editorial.addOrInvite.participantEmail} <input disabled /></label></>
-        : <h2>{preview.workspace === 'settings' ? editorial.workspace.teamOrganizationSettings : editorial.workspace.websiteContent}</h2>}
-    </div></section></> : allowed ? <AdminWorkspace key={teamOrganizationId} teamOrganizationId={teamOrganizationId} /> : <section className="section"><div className="shell"><p role="status">{status === 'signed-out' ? 'Sign in with your EBS Team account to continue.' : status === 'loading' || teamAccess === 'checking' ? 'Checking team access…' : teamAccess === 'denied' ? 'This page is available to members of EBS Team.' : 'Team access is unavailable. Try again or contact the EBS account owner.'}</p>
-      {status === 'signed-out' ? <button className="button" type="button" onClick={signIn}>{editorial.page.sign}</button> : status === 'signed-in' && <button className="button secondary" type="button" onClick={refreshAccess}>{editorial.page.checkTeamAccessAgain}</button>}
-    </div></section>}
+  const { pageHeading, workspace, addOrInvite } = editorial;
+  let body;
+  if (preview?.preview) body = <>
+    <nav className="shell admin-sections" aria-label="Administration sections">
+      <span>{workspace.participants}</span><span>{workspace.websiteContent}</span><span>{workspace.teamOrganizationSettings}</span>
+    </nav>
+    <section className="section"><div className="shell">
+      {preview.workspace === 'participants' ? <>
+        <h2>{addOrInvite.addOrInviteParticipant}</h2>
+        <p>{addOrInvite.choosePendingReviewOrAcceptedGrant}</p>
+        <label>{addOrInvite.participantEmail} <input disabled /></label>
+      </> : <h2>{preview.workspace === 'settings' ? workspace.teamOrganizationSettings : workspace.websiteContent}</h2>}
+    </div></section>
+  </>;
+  else if (allowed) body = <AdminWorkspace key={teamOrganizationId} teamOrganizationId={teamOrganizationId} />;
+  else body = <TeamAccessGate />;
+  return <div className="page-layout layout-admin">
+    <section className="page-heading"><div className="shell">
+      <p className="eyebrow">{pageHeading.ebsTeam}</p>
+      <h1>{pageHeading.title}</h1>
+      <p className="lead">{pageHeading.manageParticipantsInvitationsEditWebsiteContent}</p>
+      <a href="account.html">{pageHeading.backAccount}</a>
+    </div></section>
+    {body}
   </div>;
+}
+
+function TeamAccessGate() {
+  const { page } = usePageCopy('admin', definition);
+  const { status, teamAccess, signIn, refreshAccess } = useContext(AuthContext);
+  return <section className="section"><div className="shell">
+    <p role="status">{teamGateText(status, teamAccess)}</p>
+    {status === 'signed-out'
+      ? <button className="button" type="button" onClick={signIn}>{page.sign}</button>
+      : status === 'signed-in' && <button className="button secondary" type="button" onClick={refreshAccess}>{page.checkTeamAccessAgain}</button>}
+  </div></section>;
 }

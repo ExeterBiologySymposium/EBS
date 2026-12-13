@@ -1,168 +1,78 @@
 # Project: Exeter Biology Symposium (EBS)
 
 ## About
-Student-run research symposium website for middle and high school students. 100% free. Event: April 25th, 2027. Organized by the Genetics and Biotech Club. Website is a multi-page marketing/registration site with static generation.
+Student-run, free research symposium for middle and high school students, run by the Genetics and Biotech Club. The event is on April 25, 2027. The site combines public marketing and registration pages, Clerk accounts, member-only learning pages, and a Team admin area with a website content editor.
 
-## Tech Stack
-- **Frontend**: React 19 + TypeScript
-- **Bundler**: Vite 8
-- **Styling**: Tailwind CSS 4 + CSS modules (styles.css)
-- **Icons**: lucide-react
-- **Animation**: motion/react
-- **Architecture**: Multi-Page App (MPA) with SSG (prerender.mjs)
-- **Deployment**: Static site (GitHub Pages via `npm run build`)
-- **Package manager**: npm
+## Stack and hosting
+- **Frontend**: React 19 + TypeScript, Vite 8, Tailwind CSS 4 plus global `src/styles.css`, lucide-react, motion/react.
+- **Hosting**: Vercel. The static multi-page app (prerendered HTML in `dist/`) plus serverless functions in `api/` (`access`, `page-content`, `participant-folder`, `team-admin`) and an access gate in `middleware.ts`. `vercel.json` holds the security headers and the permanent redirects; `.vercelignore` keeps `api/**/*.test.ts` out of deploys.
+- **Auth**: Clerk. Three organizations: **Pending** (new signed-in accounts), **Accepted** (approved participants) and **Team** (EBS staff/admins). Org pools and rollover are in `server/orgs/`; see `docs/organization-admin.md` and `docs/member-access.md`.
+- **Database**: Neon Postgres (`server/database.ts`), used for org pools/registry and website content. Schemas are in `scripts/sql/*.sql`.
+- **Theme**: light only (`color-scheme: light` in `styles.css`). No dark mode toggle.
+- **Package manager**: npm. Build-only tools are devDependencies (Vercel installs them for builds).
 
-## Architecture
-
-### Vite Config
-- Custom `reactShell` plugin transforms HTML files into React pages
-- `appType: 'mpa'` for multi-page setup
-- Prerender script generates static HTML at build time
-- Entry points: 15 pages (about, datascience, faq, index, judges, opensource, python, register, researchers, resources, rstudio, schedule, schools, student-signup, team)
-
-### File Structure
+## Layout
 ```
+api/                 Vercel functions (thin wrappers over server/)
+server/              access checks, Clerk, Neon, HTTP helpers (server/http.ts),
+  content/           content API: handlers, store, runtime, member-page defaults
+  orgs/              Pending/Accepted/Team org pools, admin handlers, bootstrap
+middleware.ts        protects member pages, retired paths and protected assets
 src/
-  ├── pages/          → Individual React page components (.tsx)
-  ├── site.tsx        → App shell (Header, Footer, routing logic)
-  ├── page-routes.tsx → Route definitions
-  ├── page-controls.tsx → Reusable controls (theme toggle, search)
-  ├── main.tsx        → Entry point
-  ├── entry-server.tsx → SSR entry
-  ├── styles.css      → Global styles + Tailwind
-  ├── search-data.json → Search index for site search
-  └── vite-env.d.ts   → Type definitions
-public/
-  ├── images/         → Hero, team, resource photos
-  └── ...
+  pages/             one component per route; page-routes.tsx maps routes to components
+  site.tsx           app shell: header, footer, client-side search (search-data.json)
+  content/           content model, copy definitions (copy/*.ts), readers, editor fields
+  learning/datasets/ dataset library content (member-only; never import from public pages)
+  access-policy.ts   member pages, protected paths, retired-path rules (shared with middleware)
+scripts/             build, SEO, fixtures and the *.test.mjs suites
+docs/                team documentation (see below)
 ```
 
-### Pages (15 total)
-- **Index**: Hero section with carousel, guidance carousel, story sequence, mission, people grid, FAQ
-- **About**: About the symposium
-- **Team**: Team members (3 co-heads)
-- **Schedule**: Event schedule
-- **Resources**: Learning resources
-- **Datascience**: Coding/data science track
-- **FAQ**: Frequently asked questions
-- **Python, RStudio**: Language-specific resources
-- **Judges, Researchers, Schools**: Participant guides
-- **Register**: Registration page
-- **Student-signup**: Student registration form (Google Forms link)
-- **Open source**: Open source policy page
-- **Archived cohort finder**: The six no-code research projects and matching logic are in `src/cohorts/`, with team notes in `docs/research-cohorts.md`.
-- **Datasets** (`datasets.html`, Accepted members only): Dataset library with guides to esquisse, Galaxy, iDEP and biblioshiny and a filterable catalog of datasets in 14 research fields. Content lives in `src/learning/datasets/` (never import it from public pages); see `docs/dataset-library.md`
+## Routes
+`seo.config.json` (`pages`) is the single list of 18 routes; `vite.config.ts` and `scripts/prerender.mjs` both read it, and `npm run seo:update` (`scripts/update-seo.mjs`) regenerates the root HTML shells, `sitemap.xml` and `robots.txt` from it.
+- **Public (13)**: index, about, team, schedule, schools, researchers, judges, student-signup, register, faq, contact, terms, privacy.
+- **Private / noindex (5)**: account, admin, accept-invitation, and the Accepted-only member pages **datasets** and **events**.
+- **Retired**: resources, datascience, python, rstudio, opensource, projects. They redirect permanently to `/account.html` (`vercel.json`) and stay covered by `isProtectedPath`/`isRetiredReaderPath`. Do not reintroduce them.
+- Adding or removing a page: update `seo.config.json`, run `npm run seo:update`, add the component to `src/page-routes.tsx` (or `src/protected-pages.tsx` for member pages), and update `src/search-data.json`.
 
-## Key Features
+## Member pages and protected assets
+- Member-only code (datasets, events, accepted-account, research-document and everything in `src/learning/`) is split into chunks under `protected-assets/` by the `protectedChunks` list in `vite.config.ts`. The build fails if any of it leaks into a public chunk.
+- `middleware.ts` serves `protected-assets/`, `/guides/**`, `/enzyme_activity.csv` and member pages only to Accepted members. Keep its auth semantics and `isProtectedPath` coverage as they are, including the retired paths.
 
-### Interactivity
-- **Theme toggle**: Dark/light mode with localStorage persistence
-- **Search dialog**: Client-side search across all pages (search-data.json)
-- **Carousel/carousels**: Hero facts carousel, guidance carousel (with keyboard + mouse controls)
-- **Story scroll**: Scroll-driven animation tracking (steps: Ask → Find → Analyze → Share)
-- **Accessible navigation**: Skip to content, ARIA labels, details/summary dropdowns
-- **Responsive images**: srcSet for hero images (480, 960, 1440, 1920px)
+## Website content editor (EBS administration → Website content)
+Team members edit page copy in `admin.html?view=content` (`src/content-editor.tsx`). Definitions are in `src/content/copy/*.ts` and `src/content/model.ts`. Public defaults are in `src/content/defaults/`; member-page defaults are server-only (`server/content/defaults.ts`). See `docs/website-content.md`.
 
-### Static Generation
-- `prerender.mjs` script generates static HTML for all 15 pages at build time
-- Each page becomes a standalone .html file
-- No server needed—pure static hosting
+**FROZEN storage rules.** Published content is stored in Neon and re-validated strictly against the current definitions, so a mismatch returns 503:
+- Do not rename, add or remove field keys, or change their nesting, in `src/content/copy/*.ts` definitions or their defaults. Labels (the first, human-readable argument) may change.
+- Do not change `CONTENT_SCHEMA_VERSION`, the remaining page keys, or the `page_key` CHECK list in `scripts/sql/page-content.sql`. Keep every `scripts/sql/*.sql` file.
+- Keep every upgrade shim in `validateStored` (`server/content/handlers.ts`), including `previousResearchSupportText` and the `isRetiredReaderLink`/`isRetiredReaderPath` logic.
+- `fixed: true` lists with locked values (for example the dataset catalog) cannot simply be appended to. A change needs a `validateStored` upgrade.
+- Other frozen keys: localStorage `ebs:student-application:2027:*`, Clerk metadata `ebsResearchFolderUrl`, the org registry/operation JSON shapes, and the `EBS_DRIVE_DATABASE_URL` env fallback.
+- Keep the response body shape and status codes of every HTTP endpoint.
 
-### Accessibility
-- Semantic HTML (details/summary, nav landmarks)
-- ARIA labels and live regions
-- Focus management (Escape closes dialogs)
-- Respects `prefers-reduced-motion` (animations disabled for users)
-- Keyboard navigation throughout
+## Commands
+- `npm run dev`: Vite dev server (port 5173).
+- `npm run build`: typecheck, `update-seo --check`, vite build, prerender.
+- `npm test`: every suite: `test:org-admin` (incl. org UI), `test:content`, `test:datasets`, `test:server`, `test:api`, `test:tsx`, `test:seo`, `test:ux`.
+- `npm run check`: typecheck + `npm test` + SEO check. Run it before every PR.
+- SQL tests run against `@electric-sql/pglite` (a devDependency). A skipped SQL test is not database verification.
+- `npm run orgs:bootstrap`: reviewed one-off org-pool setup (see `docs/organization-admin.md`).
+- Run `npm run test:org-admin` after changing participant approval, and `npm run test:content` after changing the content model or copy.
 
-## Domain Model
-- **Pages**: Static content + interactive components
-- **Users**: Visitors (students, teachers, and judges)
-- **Data**: Mostly static HTML/React content + search index
-- **Forms**: Google Forms embedded (register and student-signup)
+## Conventions
+- Functional React components and hooks. Full TypeScript, with no `any`.
+- Accessibility: semantic HTML, ARIA labels, keyboard support and `prefers-reduced-motion`.
+- Responsive `<picture>`/`srcSet` for large images. Do not touch `public/` assets without a reason.
+- Keep private form data, Clerk/Neon credentials and student details out of the repository.
+- Student registration: staff review private form responses, approve each verified account in Participants (Accepted), and send welcomes from the EBS inbox (`docs/student-registration.md`).
 
-## External Integrations
-- **Google Forms**: Used for registration (register.html, student-signup.html)
-- **Images**: Stored in public/images/ (team photos, resource photos, event images)
-- **SEO**: seo.config.json for meta tags, robots.txt, sitemap.xml
+## Docs index (`docs/`)
+- `member-access.md`: Accepted/Team access, approving participants, org IDs.
+- `organization-admin.md`: org pools, rollover, bootstrap and admin API.
+- `website-content.md`: content editor, storage and deployment checks.
+- `dataset-library.md`: dataset library content and catalog rules.
+- `participant-folders.md`: per-participant research document links.
+- `student-registration.md`: registration review and approval workflow.
+- `reviews/`: code review reports (for example `2026-12-13-bad-code-sweep.md`).
 
-## Specific Rules
-
-### Build & Dev
-- Run `npm run dev` to start Vite dev server (port 5173)
-- Run `npm run build` to typecheck, bundle, and prerender static HTML
-- Run `npm run preview` to preview built output locally
-- TypeScript: `npm run typecheck` for type checking
-
-### Code Style
-- **React**: Functional components only
-- **Styling**: Tailwind CSS utility classes + global styles.css for custom components
-- **State**: React hooks (useState, useEffect, useRef, useReducer)
-- **Accessibility**: Always include ARIA labels, semantic HTML, keyboard support
-- **Images**: Use responsive <picture> with srcSet for hero/large images
-- **Type safety**: Full TypeScript, no `any` types
-
-### Pages & Routing
-- Each page in `src/pages/` becomes a route (e.g., about.tsx → about.html)
-- Page component exported as default
-- Route defined in `page-routes.tsx` (maps page name to component)
-- Search index (`search-data.json`) must be updated when adding/removing pages
-- Cohort project text summarizes the private Drive guides; never copy student names or MENTOR notes from them. Run `npm run test:cohorts` after changing `src/cohorts/`
-- Student research, Resources, Coding, Python and R/RStudio are edited by the EBS Team in **EBS administration → Website content** (see `docs/website-content.md`). Their pages render typed content (`src/content/model.ts`, `src/content/view.tsx`); built-in initial content lives in `src/content/defaults/researchers.ts` (public) and `server/content/defaults.ts` (member pages, server-only)
-- Student registration: staff review private form responses, approve each verified EBS account in Participants, and send welcomes from the EBS inbox. See `docs/student-registration.md`. Keep private form data and credentials out of the repository. Run `npm run test:org-admin` after changing participant approval.
-
-### Performance
-- All images optimized (srcSet, lazy loading where appropriate)
-- Prerender to static HTML (no runtime rendering overhead)
-- Motion respects `prefers-reduced-motion` (no forced animations)
-- CSS-in-JS avoided (Tailwind only)
-
-### Search
-- Client-side search (search-data.json contains title, url, description)
-- Search results ranked by: exact title match (12pts) > title contains (7pts) > URL/description match (3pts)
-- Update search-data.json when adding/modifying pages
-
-### Theme & Personalization
-- Dark/light mode toggle
-- Stored in localStorage under `ebs-theme` key
-- Defaults to OS preference (prefers-color-scheme)
-- Gracefully degrades if localStorage unavailable
-
-### SEO
-- `seo.config.json`: Meta tag config for each page
-- `sitemap.xml`: Auto-generated for search engines
-- `robots.txt`: Search engine crawl rules
-- Social media meta tags (OG image, etc.) in HTML templates
-
-## External Resources
-- **Images**: All stored in public/images/ (team, data analysis, posters, planning)
-- **Google Forms**: Student registration and school registration (embedded in pages)
-- **Email**: exeterbiosymposium@gmail.com (in footer)
-
-## Current Focus
-- **Site**: Live marketing + registration for April 25, 2027 event
-- **Next**: Monitor registrations, add more resources/team bios as event approaches
-
-## Deployment
-- **Command**: `npm run build`
-- **Output**: Static HTML files in dist/
-- **Hosting**: GitHub Pages (or any static host)
-- **CI**: Presumably GitHub Actions (check .github/workflows/)
-
-## Testing
-- No test files detected (unit/E2E testing not currently set up)
-- Manual testing via `npm run dev` + browser
-- Type checking via `npm run typecheck`
-
-## Notes
-- No backend API—100% static/client-side
-- No database—content is static HTML/React
-- No authentication—site is public
-- Mobile-first responsive design
-- High accessibility standards (WCAG compliant)
-
----
-
-**Generated**: 2026-09-10 by Claude Code  
-**Last updated**: —
+Contact: exeterbiosymposium@gmail.com

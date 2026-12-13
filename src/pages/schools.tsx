@@ -7,32 +7,32 @@ import { RegistrationLink } from '../auth';
 export default function PageContent() {
   const closed = useRegistrationStatus() !== 'open';
   const editorial = usePageCopy('schools', definition); return <div className="page-layout layout-schools">
-<div className={"shell"}>
-<section className={"page-heading"}>
+<div className="shell">
+<section className="page-heading">
 <h1>{editorial.pageHeading.title}<br />{editorial.pageHeading.title2}</h1>
-<p className={"lead"}>{editorial.pageHeading.ebsWelcomesAllMiddleHighSchool}</p>
-<RegistrationAudience audience="I represent a school"><div className={"actions"}><RegistrationLink className={"button"} href={safeCopyUrl(editorial.pageHeading.hrefRegisterSchool, "google-form")}>{editorial.pageHeading.registerSchool}</RegistrationLink></div><p className={"external-form-note"}>{editorial.pageHeading.schoolsThatWouldLikeSignUp}</p></RegistrationAudience>
+<p className="lead">{editorial.pageHeading.ebsWelcomesAllMiddleHighSchool}</p>
+<RegistrationAudience audience="I represent a school"><div className="actions"><RegistrationLink className="button" href={safeCopyUrl(editorial.pageHeading.hrefRegisterSchool, "google-form")}>{editorial.pageHeading.registerSchool}</RegistrationLink></div><p className="external-form-note">{editorial.pageHeading.schoolsThatWouldLikeSignUp}</p></RegistrationAudience>
 {closed ? <p>School coordinators should share the individual application directly with their students.</p> : <p>{editorial.pageHeading.alreadyContactedByEbsOnlyNeed + " "}<a href={safeCopyUrl(editorial.pageHeading.hrefIndividualStudentRegistrations)}>{editorial.pageHeading.individualStudentRegistrations}</a>{editorial.pageHeading.see + " "}<a href="#school-questions">{editorial.pageHeading.questionsFromSchools}</a>{" " + editorial.pageHeading.below}</p>}
-{closed ? <p>Students, ask your school’s EBS contact for your application.</p> : <p className={"small"}><a href={safeCopyUrl(editorial.pageHeading.hrefNotTeacherOrAdministratorRegister)}>{editorial.pageHeading.notTeacherOrAdministratorRegisterIndividually}</a></p>}
+{closed ? <p>Students, ask your school’s EBS contact for your application.</p> : <p className="small"><a href={safeCopyUrl(editorial.pageHeading.hrefNotTeacherOrAdministratorRegister)}>{editorial.pageHeading.notTeacherOrAdministratorRegisterIndividually}</a></p>}
 </section>
 <figure className="context-media context-media--schools"><img src={safeCopyUrl(editorial.page.srcStudentsFromGeneticsBiotechnologyClub, "image")} alt={editorial.page.altStudentsFromGeneticsBiotechnologyClub} loading="lazy" /></figure>
-<div className={"school-layout"}>
-<section className={"reading"}>
+<div className="school-layout">
+<section className="reading">
 <h2>{editorial.researchThatFitsSchool.researchThatFitsSchool}</h2><p>{editorial.researchThatFitsSchool.studentsCanInvestigateBiologyThroughComputational}</p><p>{editorial.researchThatFitsSchool.yearLongResearchProgramUsesDocument}</p>
-<h2>{editorial.researchThatFitsSchool.whoCanParticipate}</h2><ul className={"plain-list"}><li>{editorial.researchThatFitsSchool.allMiddleHighSchoolStudentsWith}</li><li>{editorial.researchThatFitsSchool.individualProjectsOrTeamsUpThree}</li><li>{editorial.researchThatFitsSchool.allAreasBiologyIncludingGeneticsEcology}</li><li>{editorial.researchThatFitsSchool.originalBiologyResearchWetLabProjects}</li></ul>
+<h2>{editorial.researchThatFitsSchool.whoCanParticipate}</h2><ul className="plain-list"><li>{editorial.researchThatFitsSchool.allMiddleHighSchoolStudentsWith}</li><li>{editorial.researchThatFitsSchool.individualProjectsOrTeamsUpThree}</li><li>{editorial.researchThatFitsSchool.allAreasBiologyIncludingGeneticsEcology}</li><li>{editorial.researchThatFitsSchool.originalBiologyResearchWetLabProjects}</li></ul>
 <h2>{editorial.researchThatFitsSchool.whatStudentsReceive}</h2><p>{editorial.researchThatFitsSchool.studentsGainExperiencePresentingBiologicalStudy}</p>
 </section>
-<aside aria-labelledby={"practical-title"} className={"school-practical"}><h2 id={"practical-title"}>{editorial.page.practicalDetails}</h2><dl>
+<aside aria-labelledby="practical-title" className="school-practical"><h2 id="practical-title">{editorial.page.practicalDetails}</h2><dl>
 <div><dt>{editorial.page.cost}</dt><dd>{editorial.page.participationFreeParticipantsCoverTheirOwn}</dd></div>
 <div><dt>{editorial.page.time}</dt><dd>{editorial.page.mostStudentsSpend12Hours}</dd></div>
 <div><dt>{editorial.page.supervision}</dt><dd>{editorial.page.teacherSupervisorNotRequiredEbsGuides}</dd></div>
 <div><dt>{editorial.page.timing}</dt><dd>{editorial.page.april25th2027}</dd></div>
 </dl></aside>
 </div>
-<section className={"content-section"}>
+<section className="content-section">
 <h2>{editorial.whatExpect.whatExpect}</h2>
-{closed ? <p>Students applying through a school receive access after EBS verifies their application with the school.</p> : <p className={"reading"}>{editorial.whatExpect.eachStudentRegistersIndividuallyThenReceives}</p>}
-<dl className={"schedule-list"}>
+{closed ? <p>Students applying through a school receive access after EBS verifies their application with the school.</p> : <p className="reading">{editorial.whatExpect.eachStudentRegistersIndividuallyThenReceives}</p>}
+<dl className="schedule-list">
 <div><dt>{editorial.whatExpect.fall2026}</dt><dd><strong>{editorial.whatExpect.studentRegistration}</strong><p>{closed ? 'Your school contact provides the application. Use the same email you use for your EBS account.' : editorial.whatExpect.individualStudentsRegisterReceiveAccessEbs}</p></dd></div>
 <div><dt>{editorial.whatExpect.fallWinter202627}</dt><dd><strong>{editorial.whatExpect.researchPeriod}</strong><p>{editorial.whatExpect.studentsWorkThroughResearchDocumentWith}</p></dd></div>
 <div><dt>{editorial.whatExpect.december182026}</dt><dd><strong>{editorial.whatExpect.check1IdeaResearchPlan}</strong><p>Students finalize their research question by this date. {editorial.whatExpect.studentsSubmitTheirProjectIdeaResearch}</p></dd></div>

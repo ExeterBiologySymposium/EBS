@@ -1,9 +1,7 @@
-export const learningPages = ['datasets.html'] as const;
-
 // The event poster is already stored in the protected asset namespace.
 export const eventPosterPath = '/protected-assets/events/kate-adamala.png';
 
-export const memberPages = [...learningPages, 'events.html'] as const;
+export const memberPages = ['datasets.html', 'events.html'] as const;
 
 export function normalizedPath(path: string): string {
   let value = path.split(/[?#]/, 1)[0];
@@ -22,14 +20,18 @@ export function isRetiredReaderLink(href: string): boolean {
     return ['www.exeterbiosymposium.page', 'exeterbiosymposium.page', 'exeterbiosymposium.vercel.app'].includes(url.hostname) && isRetiredReaderPath(url.pathname);
   } catch { return false; }
 }
+// Retired reader pages stay listed so stored links to them still require sign-in.
+const protectedPagePattern = /^\/(resources|datascience|python|rstudio|opensource|datasets|events)(?:[/.;]|$)/;
+
+/** The member page a raw (not yet normalized) path belongs to, such as 'datasets', or null. */
+export function protectedPageName(path: string): string | null {
+  return protectedPagePattern.exec(normalizedPath(path))?.[1] ?? null;
+}
 export function isProtectedPath(path: string): boolean {
   const value = normalizedPath(path);
-  return /^\/(resources|datascience|python|rstudio|opensource|datasets|events)(?:[/.;]|$)/.test(value)
+  return protectedPagePattern.test(value)
     || /^\/(protected-assets|guides)(?:\/|$)/.test(value)
     || /^\/enzyme_activity\.csv(?:[/.;]|$)/.test(value);
-}
-export function isLearningPage(page: string): boolean {
-  return (learningPages as readonly string[]).includes(page);
 }
 export function isMemberPage(page: string): boolean {
   return (memberPages as readonly string[]).includes(page);

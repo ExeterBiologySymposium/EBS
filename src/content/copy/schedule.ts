@@ -1,4 +1,4 @@
-import { symposiumVenue } from '../../schedule-details.js';
+import { openingRows, symposiumVenue } from '../../schedule-details.js';
 import { copy, entries, group, url } from '../fields.js';
 
 export const definition = group("schedule", {
@@ -24,9 +24,7 @@ export const definition = group("schedule", {
     time: copy('Time (Eastern Time)'), event: copy('Event'), location: copy('Location'),
   }), [
     {"time": "8:00 – 9:00 AM", "event": "Registration", "location": "Phelps Lobby"},
-    {"time": "9:00 – 9:10 AM", "event": "Symposium Orientation & Logistics", "location": "Grainger"},
-    {"time": "9:10 – 9:15 AM", "event": "Faculty Welcome Address", "location": "Grainger"},
-    {"time": "9:15 – 10:15 AM", "event": "Opening Keynote Presentation", "location": "Grainger"},
+    ...openingRows.map(row => ({ ...row })),
     {"time": "10:15 AM – 12:15 PM", "event": "Morning Poster Session", "location": "Grainger"},
     {"time": "12:15 – 1:15 PM", "event": "Lunch", "location": "Grainger"},
     {"time": "1:15 – 2:45 PM", "event": "Afternoon Poster Session", "location": "Grainger"},

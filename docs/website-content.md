@@ -1,13 +1,12 @@
 # Website content editor
 
-EBS Team members can use **EBS administration → Website content** to edit active pages and retain content for retired pages. Publishing an edit to an active page updates it without a new deployment.
+EBS Team members can use **EBS administration → Website content** to edit the site's pages. Publishing an edit to an active page updates it without a new deployment.
 
 | Section | Pages |
 | --- | --- |
 | Symposium | Home, About, Team, Schedule, FAQ, Contact |
-| Participation | Register, Student registration, Schools, Judges, Student research, Research projects |
+| Participation | Register, Student registration, Schools, Judges, Student research |
 | Member resources | Events, Dataset library |
-| Retired pages | Resources, Python, R / RStudio, Open Source |
 | Account and policies | Account, Accept invitation, EBS administration, Terms, Privacy |
 
 ## For the EBS Team
@@ -23,10 +22,9 @@ Choose a page from **Page**. The editor groups fields by section. On Dataset lib
 Account has separate fields for visitors, Pending participants, Accepted participants and the EBS Team. Choose a reader state in Preview to see the corresponding guidance. Forms, access decisions, participant operations and student records continue to use their existing integrations. Site navigation, the footer and search metadata are managed in the repository.
 
 - **Required** fields are marked. If something needs fixing, **Save draft** lists each problem; select one to jump to the field.
-- **Repeated entries** (timeline entries, research areas, formats, sections, links, images) have **Up**, **Down** and **Remove** buttons. A removal can be reversed with **Undo** in the bar at the bottom until you make another change.
+- **Repeated entries** (timeline entries, research areas, formats, links) have **Up**, **Down** and **Remove** buttons. A removal can be reversed with **Undo** in the bar at the bottom until you make another change.
 - **Text and links.** Leave a blank line between paragraphs. To add a link, select the words in the text and choose **Add a link**, then enter where it goes. A link can point to a site page (`faq.html`, `faq.html#contact`), a full `https://` address, or an email address (typed addresses become `mailto:` links). External links open in a new tab.
 - **Images.** Choose an existing site image by name, or paste a full `https://` image link. Always describe what the image shows; the description is read aloud to people who use screen readers. Uploading files is not supported yet.
-- **Resources and Coding pages** are built from sections: **Text**, **List**, **Links**, **Images** and **Code**. A section with a heading starts a new part of the page; sections without a heading continue the part above. Code is displayed exactly as typed, with a Copy button; it never runs on the website.
 - **Student research** keeps its existing sections. The registration form link is shared by both registration buttons, which still ask visitors to sign in first. The second button can open any member page; visitors who are not Accepted are sent to sign in or to their Account instead.
 - **Schedule** reads the three research deadlines from Student research. Keep the numbered titles prefixed with **Check 1**, **Check 2**, and **Check 3** so Schedule can identify them. Edit symposium-day sessions and times under Schedule.
 
@@ -59,7 +57,7 @@ Local implementation does not apply the migration, enable configuration, publish
 1. Validate on an isolated Neon branch first: run [`scripts/sql/page-content.sql`](../scripts/sql/page-content.sql) there and test with a disposable deployment.
 2. Apply the same script to the Production database before deploying the expanded editor. On an existing installation it replaces the page-key constraint in a transaction and preserves current content and history. Run it with a private server role, for example in the Neon SQL Editor. The script can be re-run. On a fresh installation it creates `ebs_content_pages` (current draft and publication per page), `ebs_content_versions` (append-only publication history) and triggers that block changing, deleting or truncating versions. It does not touch organization or research-folder tables. (Tables named `ebs_page_content`/`ebs_page_publications` from an earlier unreleased draft of this feature are unused.)
 3. In Vercel Production, set the server-only variable `EBS_CONTENT_ENABLED=true` and redeploy.
-4. Verify on the live site that the selector includes active and retained retired pages. Public pages should load anonymously, Events and Dataset library should require Accepted, and administration should require Team. Verify that a non-Team account receives an access error from the editor. Test publication and restoration on the isolated deployment.
+4. Verify on the live site that the selector lists every active page and no retired page. Public pages should load anonymously, Events and Dataset library should require Accepted, and administration should require Team. Verify that a non-Team account receives an access error from the editor. Test publication and restoration on the isolated deployment.
 
 No seeding is needed. Until a page is first published, readers receive its built-in content, and the editor starts from that content.
 
@@ -73,8 +71,8 @@ No seeding is needed. Until a page is first published, readers receive its built
 
 ### Security model
 
-- Every editor request authenticates the Clerk session and freshly checks EBS Team membership server-side. Member-page reads check Accepted membership. Retired pages are available in the Team editor and their old URLs redirect to Account. Administrative copy requires Team. Account reads return only the fields appropriate to the current reader. Page, audience and instance come from server configuration, never from the request.
-- Mutations require a same-origin `Origin`, `application/json`, a bounded body (about 200 KB per page) and an exact field set. Content is validated against fixed page schemas: unknown fields or section types are rejected, text is length-limited and rendered as text, links must be site paths, `https://` or `mailto:`, and images must be site paths or `https://`. Scripts, HTML, `javascript:` and `data:` links are rejected.
+- Every editor request authenticates the Clerk session and freshly checks EBS Team membership server-side. Member-page reads check Accepted membership. Retired pages (Resources, Coding, Python, R / RStudio, Open Source) are no longer content pages: the content API answers them as unknown pages, and their old URLs redirect to Account. Rows already stored for them in the database are left untouched. Administrative copy requires Team. Account reads return only the fields appropriate to the current reader. Page, audience and instance come from server configuration, never from the request.
+- Mutations require a same-origin `Origin`, `application/json`, a bounded body (about 200 KB per page) and an exact field set. Content is validated against fixed page schemas: unknown fields are rejected, text is length-limited and rendered as text, links must be site paths, `https://` or `mailto:`, and images must be site paths or `https://`. Scripts, HTML, `javascript:` and `data:` links are rejected.
 - All responses are private and `no-store`. Member defaults are available on the server and in gated member bundles.
 - The history triggers stop the website and ordinary SQL from rewriting publications, but a database owner can still disable triggers. Where your Neon setup allows it, run the website with a role limited to `SELECT, INSERT, UPDATE` on `ebs_content_pages` and `SELECT, INSERT` on `ebs_content_versions`, and keep owner credentials out of Vercel.
 
@@ -94,6 +92,6 @@ No seeding is needed. Until a page is first published, readers receive its built
 
 ### Verification
 
-Run `npm run test:content`, `npm run test:org-admin`, `npm run typecheck` and `npm run build`. The SQL tests need the optional `@electric-sql/pglite` runtime (`npm install --no-save @electric-sql/pglite`) and report a skip without it; a skipped SQL suite is not database verification.
+Run `npm run check` (typecheck, every test suite and the SEO check) and `npm run build`. The SQL tests run against `@electric-sql/pglite`, a devDependency; they report a skip only if it is missing, and a skipped SQL suite is not database verification.
 
 `node scripts/content-browser-fixture.mjs` (also needs PGlite) starts a localhost-only fixture at `http://127.0.0.1:4181/admin.html?view=content` with fake identities and an in-memory database. Its QA controls simulate a lost response, a concurrent editor, revoked Team access, a Team member who is not Accepted, and a signed-out visitor. It cannot reach Clerk or the hosted database.

@@ -1,6 +1,6 @@
 import { editorFields, initialFields, type Field, type Value } from '../../src/content/fields.js';
 import { editorialDefinitions } from './defaults.js';
-import { privateHeaders } from '../access.js';
+import { isJsonRequest, isSameOrigin, logUnexpected, privateJson, readJsonBody } from '../http.js';
 import { isRetiredReaderLink, isRetiredReaderPath } from '../../src/access-policy.js';
 import { previousResearchSupportText, researchersInitial } from '../../src/content/defaults/researchers.js';
 import {
@@ -8,6 +8,7 @@ import {
   type PageContent, type PageKey,
 } from '../../src/content/model.js';
 import type { Actor, ContentStore, StoredPage } from './store.js';
+import { OrganizationProblem } from '../orgs/types.js';
 
 export class ContentProblem extends Error {
   constructor(public readonly state: string, public readonly status = 503, public readonly detail: Record<string, unknown> = {}) { super(state); }
@@ -39,36 +40,14 @@ const messages: Record<string, string> = {
   configuration: 'Website content storage is not configured correctly. Contact the site owner.',
   unavailable: 'Website content is unavailable right now. Try again in a moment.',
 };
-function respond(status: number, value: object) {
-  return Response.json(value, { status, headers: { ...privateHeaders, 'X-Content-Type-Options': 'nosniff' } });
-}
+const respond = (status: number, value: object) => privateJson(status, value, status === 405 ? { Allow: 'GET, POST' } : {});
 const problem = (state: string, status: number, detail: Record<string, unknown> = {}) => new ContentProblem(state, status, detail);
 const readActions = ['read', 'edit', 'history', 'version'];
 const writeActions = { save: 'content,revision', publish: 'revision', restore: 'revision,version' } as const;
 type WriteAction = keyof typeof writeActions;
 const revisionValue = (value: unknown, minimum: number): value is number => Number.isSafeInteger(value) && (value as number) >= minimum && (value as number) < 2 ** 31;
-
-async function readJson(request: Request): Promise<Record<string, unknown>> {
-  if (Number(request.headers.get('content-length')) > MAX_CONTENT_BYTES + 4096) throw problem('too-large', 413);
-  const reader = request.body?.getReader();
-  if (!reader) throw problem('invalid-request', 400);
-  const decoder = new TextDecoder();
-  let text = '', size = 0;
-  try {
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > MAX_CONTENT_BYTES + 4096) { await reader.cancel(); throw problem('too-large', 413); }
-      text += decoder.decode(next.value, { stream: true });
-    }
-    text += decoder.decode();
-  } finally { reader.releaseLock(); }
-  let body: unknown;
-  try { body = JSON.parse(text); } catch { throw problem('invalid-request', 400); }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw problem('invalid-request', 400);
-  return body as Record<string, unknown>;
-}
+const readJson = (request: Request) => readJsonBody(request, MAX_CONTENT_BYTES + 4096,
+  status => status === 413 ? problem('too-large', 413) : problem('invalid-request', 400));
 
 function upgradeGroup(value: unknown, defaults: object, removed: string[] = []) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -84,7 +63,8 @@ export function createContentHandlers(deps: ContentDependencies) {
   const definition = (page: PageKey): Field | undefined => (editorialDefinitions as Partial<Record<PageKey, Field>>)[page];
   const initialFor = (page: PageKey) => {
     if (!initial.has(page)) {
-      try { initial.set(page, validatePageContent(page, deps.initial(page), definition(page))); } catch { throw problem('unavailable', 503); }
+      try { initial.set(page, validatePageContent(page, deps.initial(page), definition(page))); }
+      catch (error) { logUnexpected('content.initial', error); throw problem('unavailable', 503); }
     }
     return initial.get(page)!;
   };
@@ -177,7 +157,8 @@ export function createContentHandlers(deps: ContentDependencies) {
   };
   const stored = (page: PageKey, value: unknown, schemaVersion: number | null) => {
     if (schemaVersion !== CONTENT_SCHEMA_VERSION) throw problem('unavailable', 503);
-    try { return validateStored(page, value); } catch { throw problem('unavailable', 503); }
+    // Saved content that no longer validates needs an upgrade shim; record it, then fail closed.
+    try { return validateStored(page, value); } catch (error) { logUnexpected('content.stored', error); throw problem('unavailable', 503); }
   };
   // A publication never changes once made, so its validated form is reused while it stays live.
   const live = new Map<PageKey, { revision: number; content: PageContent }>();
@@ -189,16 +170,24 @@ export function createContentHandlers(deps: ContentDependencies) {
     live.set(page, { revision: row.publishedRevision, content });
     return content;
   }
-  async function editView(page: PageKey, row: StoredPage | null) {
+  // Before anything is published the schedule starts from the current feed; every other page from its defaults.
+  async function builtIn(page: PageKey, row: StoredPage | null): Promise<{ content: PageContent; source?: 'current-schedule' | 'built-in-schedule' }> {
     const schedule = page === 'schedule' && !row?.published && deps.scheduleInitial ? await deps.scheduleInitial() : undefined;
-    const builtIn = schedule ? stored(page, schedule.content, CONTENT_SCHEMA_VERSION) : initialFor(page);
+    return schedule ? { content: stored(page, schedule.content, CONTENT_SCHEMA_VERSION), source: schedule.source } : { content: initialFor(page) };
+  }
+  /** What visitors see now: the publication, or the built-in content before the first one. */
+  async function liveContent(page: PageKey, row: StoredPage | null): Promise<PageContent> {
+    return row?.published ? published(page, row) : (await builtIn(page, row)).content;
+  }
+  async function editView(page: PageKey, row: StoredPage | null) {
+    const initial = await builtIn(page, row);
     return {
       page,
       ...(forms.has(page) ? { definition: forms.get(page) } : {}),
       revision: row?.revision ?? 0,
-      draft: row ? stored(page, row.draft, row.schemaVersion) : builtIn,
-      live: row?.published ? published(page, row) : builtIn,
-      ...(schedule ? { initialSource: schedule.source } : {}),
+      draft: row ? stored(page, row.draft, row.schemaVersion) : initial.content,
+      live: row?.published ? published(page, row) : initial.content,
+      ...(initial.source ? { initialSource: initial.source } : {}),
       liveSource: row?.published ? 'published' : 'initial',
       editedAt: row?.editedAt ?? null,
       editedBy: row ? row.editedByName || 'An EBS Team member' : null,
@@ -225,13 +214,12 @@ export function createContentHandlers(deps: ContentDependencies) {
     if (write ? !Object.hasOwn(writeActions, action) : !readActions.includes(action)) throw problem('invalid-request', 400);
     if (query.has('version') !== (action === 'version')) throw problem('invalid-request', 400);
     if (write) {
-      if (request.headers.get('origin') !== url.origin) throw problem('blocked-origin', 403);
-      if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw problem('invalid-request', 415);
+      if (!isSameOrigin(request)) throw problem('blocked-origin', 403);
+      if (!isJsonRequest(request)) throw problem('invalid-request', 415);
     }
 
     const audience = contentPages[page].audience;
     const reader = action === 'read';
-    if (reader && isRetiredReaderPath(contentPages[page].route)) return respond(404, { error: 'This page is retired.', state: 'unknown-page' });
     const userId = reader && audience === 'public' ? null : await deps.authenticate(request);
     if (!reader || audience === 'accepted' || audience === 'team') {
       if (!userId) throw problem('signed-out', 401);
@@ -243,7 +231,8 @@ export function createContentHandlers(deps: ContentDependencies) {
       if (page === 'account') {
         const { pageHeading, visitor, signedIn, pendingStatus, pendingAccount, acceptedStatus, acceptedAccount, participantHelp, team } = content as Record<string, unknown>;
         const accepted = userId ? await deps.isAccepted(userId) : false;
-        const teamAccess = userId && await deps.isTeam(userId).catch(() => false);
+        // isTeam throws while organization pools are disabled; that only hides the Team section.
+        const teamAccess = userId ? await deps.isTeam(userId).catch(() => false) : false;
         let studentApplicationUrl: string | undefined;
         if (userId && !accepted) {
           const signup = deps.enabled ? await deps.store().read('student-signup') : null;
@@ -258,6 +247,8 @@ export function createContentHandlers(deps: ContentDependencies) {
       }
       return respond(200, { content, ...(contentPages[page].template === 'fields' ? { published: Boolean(row?.published) } : {}) });
     }
+    // Every other action required a signed-in Team member above; this only narrows the type.
+    if (!userId) throw problem('signed-out', 401);
     if (!deps.enabled) throw problem('not-configured', 503);
     const store = deps.store();
     if (action === 'edit') return respond(200, await editView(page, await store.read(page)));
@@ -282,7 +273,7 @@ export function createContentHandlers(deps: ContentDependencies) {
     const conflict = async () => problem('conflict', 409, { revision: (await store.read(page))?.revision ?? 0 });
     if (action === 'save') {
       const content = validatePageContent(page, body.content, definition(page));
-      const row = await store.saveDraft(page, expected, content, await actor(userId!));
+      const row = await store.saveDraft(page, expected, content, await actor(userId));
       if (!row) throw await conflict();
       return respond(200, await editView(page, row));
     }
@@ -290,8 +281,8 @@ export function createContentHandlers(deps: ContentDependencies) {
       const current = await store.read(page);
       if (!current || current.revision !== expected) throw await conflict();
       const draft = stored(page, current.draft, current.schemaVersion);
-      if (sameContent(draft, (await editView(page, current)).live)) throw problem('no-changes', 409);
-      const row = await store.publish(page, expected, await actor(userId!));
+      if (sameContent(draft, await liveContent(page, current))) throw problem('no-changes', 409);
+      const row = await store.publish(page, expected, await actor(userId));
       if (!row) throw await conflict();
       return respond(200, await editView(page, row));
     }
@@ -302,7 +293,7 @@ export function createContentHandlers(deps: ContentDependencies) {
     if (entry.schemaVersion !== CONTENT_SCHEMA_VERSION) throw problem('old-version', 409);
     let content: PageContent;
     try { content = validateStored(page, entry.content); } catch { throw problem('old-version', 409); }
-    const row = await store.saveDraft(page, expected, content, await actor(userId!));
+    const row = await store.saveDraft(page, expected, content, await actor(userId));
     if (!row) throw await conflict();
     return respond(200, await editView(page, row));
   }
@@ -312,6 +303,8 @@ export function createContentHandlers(deps: ContentDependencies) {
     catch (error) {
       if (error instanceof ContentValidationError) return respond(400, { error: error.message, state: 'invalid', issues: error.issues.slice(0, 25) });
       if (error instanceof ContentProblem) return respond(error.status, { error: messages[error.state] || messages.unavailable, state: error.state, ...error.detail });
+      // Disabled or misconfigured organization pools are an expected 'configuration' problem.
+      if (!(error instanceof OrganizationProblem)) logUnexpected('content', error);
       return respond(503, { error: messages.unavailable, state: 'unavailable' });
     }
   };

@@ -1,3 +1,7 @@
+-- UNUSED LEGACY: the retired Google Drive folder provisioning system created this table.
+-- No current code reads or writes it; research document links now live in Clerk private
+-- metadata (see docs/participant-folders.md). Kept for reference to existing databases only.
+--
 -- Apply once to the dedicated Neon database using its SQL editor, before enabling the feature.
 CREATE TABLE IF NOT EXISTS ebs_participant_folders (
   namespace text NOT NULL,

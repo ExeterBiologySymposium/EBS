@@ -14,11 +14,26 @@ import { ProtectedPage } from './protected-pages';
 import searchPages from './search-data.json';
 import { registrationDestination, showStudentRegistration, siteNavigation } from './site-navigation';
 
-function ArrowLink({href,children,className='',current=false}:{href?:string;children:ReactNode;className?:string;current?:boolean}) {
+/**
+ * A button-styled link. Signed-in visitors are sent to their account instead of registration, and gated
+ * pages are swapped for a sign-in route; `srSuffix` (screen-reader-only text) survives that rewrite so
+ * repeated "Learn more" links keep distinct accessible names.
+ */
+export function ArrowLink({href,children,srSuffix,className='',current=false}:{href?:string;children:ReactNode;srSuffix?:string;className?:string;current?:boolean}) {
   const {access,status}=useContext(AuthContext);
-  if(status==='signed-in'&&['register.html','student-signup.html'].includes(href ?? '')){href='account.html';children='Account';}
-  if(href && isProtectedPath(href)&&access!=='accepted'){href=status==='signed-in'?'account.html':'register.html';children=status==='signed-in'?'Account':'Request resource access';}
-  return <a className={`button ${className}`} href={href} aria-current={current?'page':undefined}><span>{children}</span><ArrowDownRight size={18} aria-hidden="true"/></a>;
+  const signedIn=status==='signed-in';
+  if (signedIn && ['register.html','student-signup.html'].includes(href ?? '')) {
+    href='account.html';
+    children='Account';
+  }
+  if (href && isProtectedPath(href) && access!=='accepted') {
+    href=signedIn?'account.html':'register.html';
+    children=signedIn?'Account':'Request resource access';
+  }
+  return <a className={`button ${className}`} href={href} aria-current={current?'page':undefined}>
+    <span>{children}{srSuffix && <span className="sr-only">{srSuffix}</span>}</span>
+    <ArrowDownRight size={18} aria-hidden="true"/>
+  </a>;
 }
 const primaryNavOrder = ['about.html', 'team.html', 'schedule.html', 'events.html', 'datasets.html', 'faq.html', 'contact.html'];
 
@@ -50,7 +65,6 @@ function Header({page}:{page:string}) {
   },[page]);
 
   useEffect(()=>{
-    document.documentElement.dataset.theme='light';
     const closeOutside=(event:PointerEvent)=>{
       if (!(event.target instanceof Node)) return;
       for (const disclosure of header.current?.querySelectorAll<HTMLDetailsElement>('details[open]') ?? []) {
@@ -122,7 +136,46 @@ function Header({page}:{page:string}) {
     </dialog>
   </>;
 }
-function Footer(){const {access,status}=useContext(AuthContext);const signedIn=status==='signed-in';const groups=siteNavigation(access,signedIn);const visibleNav=groups.filter(group=>group.label!=='Participate').flatMap(group=>group.links);const visibleMore=groups.find(group=>group.label==='Participate')?.links ?? [];return <footer id="footer" className="site-footer"><div className="footer-top"><div><img className="exeter-footer-mark" src="/Phillips Exeter Academy-selected-assets/PEA_ExeterMark_White_Lg.png" alt="Exeter" width={2400} height={779} loading="lazy" decoding="async"/></div><div><p>Explore</p>{visibleNav.map(({label,href})=><a href={href} key={href}>{label}</a>)}</div><div><p>Take part</p><a href={registrationDestination(signedIn)}>{signedIn?'Account':'Register'}</a>{visibleMore.map(({label,href})=><a href={href} key={href}>{label}</a>)}</div><div><p>Get in touch</p><a href="mailto:exeterbiosymposium@gmail.com">exeterbiosymposium@gmail.com</a><a href="https://www.instagram.com/ebs_2027/" target="_blank" rel="noopener noreferrer">Instagram<span className="sr-only"> (opens in a new tab)</span></a><a href="https://www.linkedin.com/company/exeter-biology-symposium/" target="_blank" rel="noopener noreferrer">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a><p>April 25th, 2027</p></div></div><div className="footer-wordmark" aria-hidden="true"><img src="/images/brand/ebs-logo-white.png" alt="" width={1536} height={1024} loading="lazy" decoding="async"/></div><div className="footer-bottom"><span>© 2026 Exeter Biology Symposium</span><span>Organized by the Exeter Genetics and Biotechnology Club.</span><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Notice</a><a href="#main">Back to top ↑</a></div></footer>;}
+function Footer() {
+  const {access,status}=useContext(AuthContext);
+  const signedIn=status==='signed-in';
+  const groups=siteNavigation(access,signedIn);
+  const visibleNav=groups.filter(group=>group.label!=='Participate').flatMap(group=>group.links);
+  const visibleMore=groups.find(group=>group.label==='Participate')?.links ?? [];
+  return <footer id="footer" className="site-footer">
+    <div className="footer-top">
+      <div>
+        <img className="exeter-footer-mark" src="/Phillips Exeter Academy-selected-assets/PEA_ExeterMark_White_Lg.png" alt="Exeter" width={2400} height={779} loading="lazy" decoding="async"/>
+      </div>
+      <div>
+        <p>Explore</p>
+        {visibleNav.map(({label,href})=><a href={href} key={href}>{label}</a>)}
+      </div>
+      <div>
+        <p>Take part</p>
+        <a href={registrationDestination(signedIn)}>{signedIn?'Account':'Register'}</a>
+        {visibleMore.map(({label,href})=><a href={href} key={href}>{label}</a>)}
+      </div>
+      <div>
+        <p>Get in touch</p>
+        <a href="mailto:exeterbiosymposium@gmail.com">exeterbiosymposium@gmail.com</a>
+        <a href="https://www.instagram.com/ebs_2027/" target="_blank" rel="noopener noreferrer">Instagram<span className="sr-only"> (opens in a new tab)</span></a>
+        <a href="https://www.linkedin.com/company/exeter-biology-symposium/" target="_blank" rel="noopener noreferrer">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a>
+        <p>April 25th, 2027</p>
+      </div>
+    </div>
+    <div className="footer-wordmark" aria-hidden="true">
+      <img src="/images/brand/ebs-logo-white.png" alt="" width={1536} height={1024} loading="lazy" decoding="async"/>
+    </div>
+    <div className="footer-bottom">
+      <span>© 2026 Exeter Biology Symposium</span>
+      <span>Organized by the Exeter Genetics and Biotechnology Club.</span>
+      <a href="terms.html">Terms of Use</a>
+      <a href="privacy.html">Privacy Notice</a>
+      <a href="#main">Back to top ↑</a>
+    </div>
+  </footer>;
+}
 function Hero(){
   const closed = useRegistrationStatus() !== 'open';
   const {hero}=usePageCopy('index',definition);
@@ -176,7 +229,7 @@ function Guidance(){
     <div className="home-guidance-list">{researchGuidance.guidance.map((item,index)=><article key={index}>
       <img src={safeCopyUrl(item.image,'image')} alt={item.alt} loading="lazy"/>
       <h3>{item.title}</h3><p>{item.text}</p>
-      {safeCopyUrl(item.href) && <ArrowLink href={safeCopyUrl(item.href)} className="secondary">{researchGuidance.learnMore}<span className="sr-only"> about {item.title}</span></ArrowLink>}
+      {safeCopyUrl(item.href) && <ArrowLink href={safeCopyUrl(item.href)} className="secondary" srSuffix={` about ${item.title}`}>{researchGuidance.learnMore}</ArrowLink>}
     </article>)}</div>
   </section>;
 }
@@ -191,17 +244,95 @@ function Story(){
 function HomeFaq(){
   const closed = useRegistrationStatus() !== 'open';
   const editorial = usePageCopy('index', definition);
-return <section className="home-faq"><div className="section-introduction"><h2>{editorial.questionsAnswers.beforeBegin}</h2><a href={safeCopyUrl(editorial.questionsAnswers.hrefAllQuestions)}>{editorial.questionsAnswers.allQuestions + " "}<ArrowDownRight size={18}/></a></div><div className="home-faq-list">{editorial.questionsAnswers.questions.map(({ question, answer, linkText, link, afterLink }, index) => <details key={index}><summary>{question}</summary><p>{closed && link === 'student-signup.html' ? 'After December 11, register through your school or apply solely to present a completed research paper or poster.' : answer}{linkText && <> <a href={safeCopyUrl(link)}>{linkText}</a></>}{afterLink && " " + afterLink}</p></details>)}</div></section>;}
+  const {questionsAnswers}=editorial;
+  return <section className="home-faq">
+    <div className="section-introduction">
+      <h2>{questionsAnswers.beforeBegin}</h2>
+      <a href={safeCopyUrl(questionsAnswers.hrefAllQuestions)}>{questionsAnswers.allQuestions + " "}<ArrowDownRight size={18}/></a>
+    </div>
+    <div className="home-faq-list">
+      {questionsAnswers.questions.map(({ question, answer, linkText, link, afterLink }, index) => <details key={index}>
+        <summary>{question}</summary>
+        <p>
+          {closed && link === 'student-signup.html' ? 'After December 11, register through your school or apply solely to present a completed research paper or poster.' : answer}
+          {linkText && <> <a href={safeCopyUrl(link)}>{linkText}</a></>}
+          {afterLink && " " + afterLink}
+        </p>
+      </details>)}
+    </div>
+  </section>;
+}
 function Closing(){
-  const editorial = usePageCopy('index', definition);
-return <section className="closing-scene"><img src={safeCopyUrl(editorial.closingInvitation.srcStudentsExploringScienceExhibits, "image")} alt={editorial.closingInvitation.altStudentsExploringScienceExhibits} loading="lazy"/><div><p className="eyebrow">{editorial.closingInvitation.april25th2027}</p><h2>{editorial.closingInvitation.question}<br/>{editorial.closingInvitation.research}<br/>{editorial.closingInvitation.placeHere}</h2><ArrowLink href={safeCopyUrl(editorial.closingInvitation.hrefTakePartEbs)} className="media-button">{editorial.closingInvitation.takePartEbs}</ArrowLink></div></section>;}
+  const {closingInvitation}=usePageCopy('index', definition);
+  return <section className="closing-scene">
+    <img src={safeCopyUrl(closingInvitation.srcStudentsExploringScienceExhibits, "image")} alt={closingInvitation.altStudentsExploringScienceExhibits} loading="lazy"/>
+    <div>
+      <p className="eyebrow">{closingInvitation.april25th2027}</p>
+      <h2>{closingInvitation.question}<br/>{closingInvitation.research}<br/>{closingInvitation.placeHere}</h2>
+      <ArrowLink href={safeCopyUrl(closingInvitation.hrefTakePartEbs)} className="media-button">{closingInvitation.takePartEbs}</ArrowLink>
+    </div>
+  </section>;
+}
 export function Home(){
-  const editorial = usePageCopy('index', definition);
-return <div className="home-page"><Hero/><Guidance/><Story/><section className="mission-split"><img className="seal" src={safeCopyUrl(editorial.homeFeatures.srcPhillipsExeterAcademySelectedAssets, "image")} alt="" aria-hidden="true" loading="lazy" decoding="async"/><h2 className="mission-label">{editorial.homeFeatures.whyEbsExists}</h2><div><h2>{editorial.homeFeatures.researchBelongsHandsStudents}</h2><p>{editorial.homeFeatures.ebsHelpsStudentsDevelopOriginalDry}</p><ArrowLink href={safeCopyUrl(editorial.homeFeatures.hrefAboutSymposium)}>{editorial.homeFeatures.aboutSymposium}</ArrowLink></div></section><section className="people-section"><div className="section-introduction"><h2>{editorial.homeFeatures.studentsBehind}<br/>{editorial.homeFeatures.symposium}</h2><a href={safeCopyUrl(editorial.homeFeatures.hrefMeetEveryone)}>{editorial.homeFeatures.meetEveryone + " "}<ArrowDownRight size={18}/></a></div><div className="people-grid">{editorial.homeFeatures.people.map(({ photo, name }, index) => <a href={safeCopyUrl(editorial.homeFeatures.hrefCoHead)} key={index}><img src={safeCopyUrl(photo, 'image')} alt={name} loading="lazy"/><span>{editorial.homeFeatures.coHead}</span><h3>{name}</h3></a>)}</div></section><HomeFaq/><Closing/></div>;}
+  const {homeFeatures}=usePageCopy('index', definition);
+  return <div className="home-page">
+    <Hero/>
+    <Guidance/>
+    <Story/>
+    <section className="mission-split">
+      <img className="seal" src={safeCopyUrl(homeFeatures.srcPhillipsExeterAcademySelectedAssets, "image")} alt="" aria-hidden="true" loading="lazy" decoding="async"/>
+      <h2 className="mission-label">{homeFeatures.whyEbsExists}</h2>
+      <div>
+        <h2>{homeFeatures.researchBelongsHandsStudents}</h2>
+        <p>{homeFeatures.ebsHelpsStudentsDevelopOriginalDry}</p>
+        <ArrowLink href={safeCopyUrl(homeFeatures.hrefAboutSymposium)}>{homeFeatures.aboutSymposium}</ArrowLink>
+      </div>
+    </section>
+    <section className="people-section">
+      <div className="section-introduction">
+        <h2>{homeFeatures.studentsBehind}<br/>{homeFeatures.symposium}</h2>
+        <a href={safeCopyUrl(homeFeatures.hrefMeetEveryone)}>{homeFeatures.meetEveryone + " "}<ArrowDownRight size={18}/></a>
+      </div>
+      <div className="people-grid">
+        {homeFeatures.people.map(({ photo, name }, index) => <a href={safeCopyUrl(homeFeatures.hrefCoHead)} key={index}>
+          <img src={safeCopyUrl(photo, 'image')} alt={name} loading="lazy"/>
+          <span>{homeFeatures.coHead}</span>
+          <h3>{name}</h3>
+        </a>)}
+      </div>
+    </section>
+    <HomeFaq/>
+    <Closing/>
+  </div>;
+}
+
+/** Opens any <details> around the element named by the URL hash, then scrolls to and focuses it. */
+function revealHashTarget() {
+  let id;
+  try { id=decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  if (!id) return;
+  const target=document.getElementById(id);
+  if (!target) return;
+  let parent=target.closest('details');
+  while (parent) {
+    parent.open=true;
+    parent=parent.parentElement?.closest('details') ?? null;
+  }
+  requestAnimationFrame(()=>{
+    target.scrollIntoView();
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex','-1');
+    target.focus({preventScroll:true});
+  });
+}
+
 export function App({page}:{page:string}){
   const protectedPage=isMemberPage(page);
   const Content=pageComponents[page as keyof typeof pageComponents];
-  useEffect(()=>{const reveal=()=>{let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}if(!id)return;const target=document.getElementById(id);if(!target)return;let parent=target.closest('details');while(parent){parent.open=true;parent=parent.parentElement?.closest('details')??null;}requestAnimationFrame(()=>{target.scrollIntoView();if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true});});};reveal();window.addEventListener('hashchange',reveal);return()=>window.removeEventListener('hashchange',reveal);},[page]);
+  useEffect(()=>{
+    revealHashTarget();
+    window.addEventListener('hashchange',revealHashTarget);
+    return()=>window.removeEventListener('hashchange',revealHashTarget);
+  },[page]);
   const key = page.replace(/\.html$/, '') as EditorialPage;
   const body = page === 'index.html' ? <Home /> : protectedPage ? <ProtectedPage page={page} /> :
     Content ? <Content /> : <section className="page-heading"><h1>Page not found</h1><a href="/">Return home</a></section>;

@@ -101,7 +101,7 @@ test('the page renders every guide and dataset with unique anchors and safe link
 });
 
 test('the dataset library is an Accepted-member page on every route check', async () => {
-  assert.ok(policy.isLearningPage('datasets.html') && policy.isMemberPage('datasets.html'));
+  assert.ok(policy.memberPages.includes('datasets.html') && policy.isMemberPage('datasets.html'));
   for (const path of ['/datasets.html', '/DATASETS.html', '/%64atasets.html', '/datasets', '/datasets.html;x', '//datasets.html']) assert.ok(policy.isProtectedPath(path), path);
   assert.equal(policy.safeReturnTo('/datasets.html#galaxy'), '/datasets.html#galaxy');
   const handlers = membership => access.createAccessHandlers({

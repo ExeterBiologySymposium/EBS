@@ -1,3 +1,12 @@
+/** Seats per pool organization. Recovery matches unfinished pools by this limit, so every user must agree. */
+export const POOL_SEAT_LIMIT = 20;
+/** Clerk's organization quota for the instance; rollover never creates past it. */
+export const ORGANIZATION_CEILING = 100;
+/** Rows per page in the participant administration lists. */
+export const PAGE_SIZE = 25;
+/** Concurrent provider calls when reading every pool. */
+export const PROVIDER_BATCH = 4;
+
 export type Destination = 'pending' | 'accepted';
 export type Pool = { kind: Destination; ordinal: number; operationId: string; organizationId: string | null; state: 'creating' | 'ready' | 'needs-review' | 'failed' };
 export type Operation = { id: string; kind: 'member' | 'invitation'; destination: Destination; organizationId: string | null; phase: 'planned' | 'submitted' | 'needs-review' | 'complete'; userId?: string; email?: string };

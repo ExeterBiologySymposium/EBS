@@ -5,6 +5,7 @@ import { ContentRequestError, contentRequest } from './api';
 import { initialFields, type Field, type Value } from './fields';
 import { urlProblem, type UrlPurpose } from './urls';
 import { editorialPages, type EditorialPage } from './pages';
+import { copyViewer, createCopyCache } from './copy-viewer';
 import { isRetiredReaderLink } from '../access-policy';
 
 type CopyState = { page: EditorialPage; content: Record<string, unknown>; published: boolean; preview: boolean; workspace?: string };
@@ -48,47 +49,57 @@ export function safeCopyUrl(value: string, purpose: UrlPurpose = 'link') {
 
 type ReaderCopy = Pick<CopyState, 'content' | 'published'>;
 
+// Module-level so a remount (or an access re-check) keeps showing the last published copy.
+const readerCopy = createCopyCache<ReaderCopy>(15000);
+
 export function EditorialPageCopy({ page, children }: { page: EditorialPage; children: ReactNode }) {
   const { status, access, teamAccess, refreshAccess } = useContext(AuthContext);
   const audience = editorialPages[page].audience;
-  const state = audience === 'account' ? (status === 'signed-out' ? 'visitor' : status === 'signed-in' && access === 'accepted' ? 'accepted' :
-    status === 'signed-in' && (access === 'pending' || access === null) ? 'pending' : '') + ':' + (teamAccess ?? '') : audience;
-  const accountReady = audience !== 'account' || !state.startsWith(':');
-  const allowed = accountReady && (audience !== 'accepted' || access === 'accepted') && (audience !== 'team' || teamAccess === 'allowed');
-  const [response, setResponse] = useState<ReaderCopy & { state: string }>();
-  const [failure, setFailure] = useState<{ state: string; denied: boolean } | null>(null);
+  const viewer = copyViewer(audience, { status, access, teamAccess });
+  const state = viewer.ready ? viewer.key : null;
+  const allowed = state !== null && (audience !== 'accepted' || access === 'accepted') && (audience !== 'team' || teamAccess === 'allowed');
+  const [response, setResponse] = useState<ReaderCopy & { page: EditorialPage; state: string }>();
+  const [failure, setFailure] = useState<{ page: EditorialPage; state: string; denied: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!allowed) return;
-    let at = 0;
+    if (!allowed || state === null) return;
+    const key = state;
     let controller: AbortController | undefined;
-    function refresh() {
+    function refresh(initial: boolean) {
       if (document.visibilityState === 'hidden' && controller) return;
-      if (Date.now() - at < 15000) return;
-      at = Date.now();
+      // Mounting without a cached copy, or pressing Try again, always fetches; other refreshes are throttled.
+      const forced = initial && (!readerCopy.get(page, key) || attempt > 0);
+      if (!forced && !readerCopy.due(page, key, Date.now())) return;
+      readerCopy.attempt(page, key, Date.now());
       controller?.abort();
       const request = controller = new AbortController();
       contentRequest<ReaderCopy>({ page }, { signal: request.signal }).then(result => {
-        if (!request.signal.aborted) { setResponse({ ...result, state }); setFailure(null); }
+        if (request.signal.aborted) return;
+        readerCopy.set(page, key, result);
+        setResponse({ ...result, page, state: key });
+        setFailure(null);
       }).catch(error => {
         if (request.signal.aborted) return;
         const denied = error instanceof ContentRequestError && error.denied;
-        if (denied) { setResponse(undefined); refreshAccess(); }
-        setFailure({ state, denied });
+        if (denied) { readerCopy.delete(page, key); setResponse(undefined); refreshAccess(); }
+        setFailure({ page, state: key, denied });
       });
     }
-    refresh();
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
+    const onEvent = () => refresh(false);
+    refresh(true);
+    window.addEventListener('focus', onEvent);
+    document.addEventListener('visibilitychange', onEvent);
     return () => {
       controller?.abort();
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', onEvent);
+      document.removeEventListener('visibilitychange', onEvent);
     };
   }, [page, allowed, state, attempt, refreshAccess]);
-  const failed = allowed && failure?.state === state;
+  const failed = allowed && failure?.page === page && failure.state === state;
   const denied = failed && failure.denied && audience === 'accepted';
-  const current = allowed && response?.state === state ? response : null;
+  // Cached copy is only ever served behind the same access gate as a fresh response.
+  const current = !allowed || state === null ? null
+    : response?.page === page && response.state === state ? response : readerCopy.get(page, state) ?? null;
   return <CopyContext.Provider value={current ? { ...current, page, preview: false } : null}>
     {teamAccess === 'allowed' && !(page === 'admin' && new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('view') === 'content') && (audience !== 'accepted' || allowed) && <p className="content-edit-link content-edit-link--overlay">
       <a href={`admin.html?view=content&page=${page}`}><PenLine size={16} aria-hidden="true" />Edit this page</a>

@@ -44,16 +44,30 @@ test('Vercel permanently redirects the alternate hosts and retired paths', async
   assert.equal(hostRedirect.destination, 'https://www.exeterbiosymposium.page/:path*');
   assert.equal(hostRedirect.permanent, true);
 
+  const retiredRoutes = ['resources', 'datascience', 'python', 'rstudio', 'opensource', 'projects'];
   for (const [source, destination] of [
     ['/index.html', '/'],
     ['/volunteer-signup.html', '/judges.html'],
-    ['/resources.html', '/account.html'],
-    ['/opensource.html', '/account.html'],
+    ...retiredRoutes.map(route => [`/${route}.html`, '/account.html']),
   ]) {
     const rule = redirects.find(rule => rule.source === source);
+    assert.ok(rule, source);
     assert.equal(rule.destination, destination, source);
     assert.equal(rule.permanent, true, source);
   }
+});
+
+test('Vercel sends anti-framing and hardening headers on every path', async () => {
+  const { headers } = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'));
+  const rule = headers.find(rule => rule.source === '/(.*)');
+  assert.ok(rule, 'catch-all header rule');
+  assert.deepEqual(Object.fromEntries(rule.headers.map(({ key, value }) => [key, value])), {
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  });
 });
 
 async function fixture(t, change = () => {}) {

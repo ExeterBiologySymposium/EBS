@@ -1,9 +1,10 @@
 import { createAccessHandlers } from '../server/access.js';
 import { clerkAccess } from '../server/clerk.js';
 
+// Building the handlers reads no configuration; each request reports its own errors.
+const handlers = createAccessHandlers(clerkAccess);
 export default {
   fetch(request: Request) {
-    const handlers = createAccessHandlers(clerkAccess);
     return request.method === 'POST' ? handlers.enroll(request) : handlers.status(request);
   },
 };

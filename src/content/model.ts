@@ -10,17 +10,14 @@ export const CONTENT_SCHEMA_VERSION = 1;
 /** Largest accepted page, measured as UTF-8 JSON. */
 export const MAX_CONTENT_BYTES = 200_000;
 /** Character limits shared by validation and editor inputs. */
-export const contentLimits = { line: 200, paragraph: 2000, text: 20000, url: 2000, language: 40, alt: 500, caption: 300 } as const;
-const LIMITS = contentLimits;
+export const contentLimits = { line: 200, paragraph: 2000, text: 20000, url: 2000, alt: 500 } as const;
 
 export const contentPages = {
   ...editorialPages,
   researchers: { label: 'Student research', route: 'researchers.html', audience: 'public', template: 'research' },
-  resources: { label: 'Resources', route: 'resources.html', audience: 'accepted', template: 'lesson' },
-  python: { label: 'Python', route: 'python.html', audience: 'accepted', template: 'lesson' },
-  rstudio: { label: 'R / RStudio', route: 'rstudio.html', audience: 'accepted', template: 'lesson' },
 } as const;
 export type PageKey = keyof typeof contentPages;
+export type PageTemplate = (typeof contentPages)[PageKey]['template'];
 export const pageKeys = Object.keys(contentPages) as PageKey[];
 export function isPageKey(value: unknown): value is PageKey {
   return typeof value === 'string' && Object.hasOwn(contentPages, value);
@@ -54,38 +51,10 @@ export type ResearchContent = {
   registration: { heading: string; text: string; buttonLabel: string; secondaryLabel: string; secondaryPage: MemberDestination };
 };
 
-export type LessonLink = { label: string; url: string; description: string };
-export type LessonImage = { src: string; alt: string; caption: string };
-export type TextSection = { type: 'text'; heading: string; body: RichText; highlight: boolean };
-export type ListSection = { type: 'list'; heading: string; intro: string; numbered: boolean; items: string[] };
-export type LinksSection = { type: 'links'; heading: string; intro: string; links: LessonLink[] };
-export type ImagesSection = { type: 'images'; heading: string; intro: string; images: LessonImage[] };
-export type CodeSection = { type: 'code'; heading: string; intro: string; language: string; code: string };
-export type LessonSection = TextSection | ListSection | LinksSection | ImagesSection | CodeSection;
-export type SectionType = LessonSection['type'];
-export type LessonContent = { eyebrow: string; title: string; lead: string; sections: LessonSection[] };
-
 export type PageContentMap = Record<EditorialPage, object> & {
-  researchers: ResearchContent; resources: LessonContent; python: LessonContent; rstudio: LessonContent;
+  researchers: ResearchContent;
 };
 export type PageContent = PageContentMap[PageKey];
-
-export const sectionTypes: Record<SectionType, { label: string; description: string }> = {
-  text: { label: 'Text', description: 'Paragraphs, with optional links' },
-  list: { label: 'List', description: 'Bulleted or numbered items' },
-  links: { label: 'Links', description: 'Links with short descriptions' },
-  images: { label: 'Images', description: 'Images with descriptions and captions' },
-  code: { label: 'Code', description: 'A code example readers can copy' },
-};
-export function newSection(type: SectionType): LessonSection {
-  switch (type) {
-    case 'text': return { type, heading: '', body: { text: '', links: [] }, highlight: false };
-    case 'list': return { type, heading: '', intro: '', numbered: false, items: [''] };
-    case 'links': return { type, heading: '', intro: '', links: [{ label: '', url: '', description: '' }] };
-    case 'images': return { type, heading: '', intro: '', images: [{ src: '', alt: '', caption: '' }] };
-    case 'code': return { type, heading: '', intro: '', language: '', code: '' };
-  }
-}
 
 // ---------------------------------------------------------------- Rich text
 
@@ -112,8 +81,6 @@ export function placeLinks(parts: string[], links: InlineLink[]): (LinkPlacement
   });
 }
 
-// ---------------------------------------------------------------- Links
-
 // ---------------------------------------------------------------- Validation
 
 export type ContentIssue = { path: string; message: string };
@@ -137,16 +104,12 @@ function text(rule: { max: number; multiline?: boolean; required?: string }): Ch
     return value;
   };
 }
-const line = (required?: string) => text({ max: LIMITS.line, required });
-const paragraph = (required?: string) => text({ max: LIMITS.paragraph, multiline: true, required });
-const flag: Check<boolean> = (value, path, context) => {
-  if (typeof value !== 'boolean') context.issues.push({ path, message: FORMAT });
-  return value === true;
-};
+const line = (required?: string) => text({ max: contentLimits.line, required });
+const paragraph = (required?: string) => text({ max: contentLimits.paragraph, multiline: true, required });
 function link(purpose: UrlPurpose, optional = false): Check<string> {
   return (value, path, context) => {
     const count = context.issues.length;
-    const result = text({ max: LIMITS.url })(value, path, context);
+    const result = text({ max: contentLimits.url })(value, path, context);
     if (context.issues.length === count && !(optional && !result)) {
       const problem = urlProblem(result, purpose);
       if (problem) context.issues.push({ path, message: problem });
@@ -159,9 +122,6 @@ function choice<T extends string>(options: readonly T[], message: string): Check
     if (!options.includes(value as T)) context.issues.push({ path, message });
     return value as T;
   };
-}
-function literal<T extends string>(expected: T): Check<T> {
-  return (value, path, context) => { if (value !== expected) context.issues.push({ path, message: FORMAT }); return expected; };
 }
 function list<T>(item: Check<T>, max: number, noun: string, min?: { count: number; message: string }): Check<T[]> {
   return (value, path, context) => {
@@ -186,7 +146,7 @@ function shape<T extends object>(fields: { [K in keyof T]-?: Check<T[K]> }, refi
 }
 function rich(required?: string): Check<RichText> {
   return shape<RichText>({
-    text: text({ max: LIMITS.text, multiline: true, required }),
+    text: text({ max: contentLimits.text, multiline: true, required }),
     links: list(shape<InlineLink>({ phrase: line('Enter the words to turn into a link.'), url: link('link') }), 30, 'links in this text'),
   }, (value, path, context) => {
     const placements = placeLinks(paragraphs(value.text), value.links);
@@ -204,7 +164,7 @@ const researchCheck = shape<ResearchContent>({
   lead: paragraph(),
   registrationUrl: link('form'),
   overview: shape<ResearchContent['overview']>({
-    imageSrc: link('image', true), imageAlt: text({ max: LIMITS.alt }),
+    imageSrc: link('image', true), imageAlt: text({ max: contentLimits.alt }),
     heading: line(), body: rich(),
     calloutTitle: line(), calloutText: paragraph(),
     areasHeading: line(),
@@ -231,28 +191,6 @@ const researchCheck = shape<ResearchContent>({
   }),
 });
 
-const heading = line();
-const intro = paragraph();
-const sectionChecks: { [K in SectionType]: Check<Extract<LessonSection, { type: K }>> } = {
-  text: shape<TextSection>({ type: literal('text'), heading, body: rich(), highlight: flag }, (value, path, context) => {
-    // A malformed body is already reported; only check emptiness for well-formed text.
-    if (typeof value.body?.text === 'string' && !value.heading.trim() && !value.body.text.trim()) context.issues.push({ path: join(path, 'body.text'), message: 'Add a heading or some text, or remove this section.' });
-  }),
-  list: shape<ListSection>({ type: literal('list'), heading, intro, numbered: flag, items: list(paragraph('Enter text for this item or remove it.'), 100, 'items', { count: 1, message: 'Add at least one item, or remove this section.' }) }),
-  links: shape<LinksSection>({ type: literal('links'), heading, intro, links: list(shape<LessonLink>({ label: line('Enter the link text readers will see.'), url: link('link'), description: paragraph() }), 60, 'links', { count: 1, message: 'Add at least one link, or remove this section.' }) }),
-  images: shape<ImagesSection>({ type: literal('images'), heading, intro, images: list(shape<LessonImage>({ src: link('image'), alt: text({ max: LIMITS.alt, required: 'Describe the image for people who cannot see it.' }), caption: text({ max: LIMITS.caption }) }), 30, 'images', { count: 1, message: 'Add at least one image, or remove this section.' }) }),
-  code: shape<CodeSection>({ type: literal('code'), heading, intro, language: text({ max: LIMITS.language }), code: text({ max: LIMITS.text, multiline: true, required: 'Enter the code example.' }) }),
-};
-const sectionCheck: Check<LessonSection> = (value, path, context) => {
-  const type = plain(value) ? value.type : undefined;
-  if (typeof type !== 'string' || !Object.hasOwn(sectionChecks, type)) { context.issues.push({ path, message: 'This section type is not supported.' }); return newSection('text'); }
-  return sectionChecks[type as SectionType](value, path, context);
-};
-const lessonCheck = shape<LessonContent>({
-  eyebrow: line(), title: line('Enter a page title.'), lead: paragraph(),
-  sections: list(sectionCheck, 80, 'sections'),
-});
-
 function checkEditorial(field: Field, value: unknown, path: string, context: Context, expected?: unknown): unknown {
   switch (field.type) {
     case 'locked':
@@ -261,7 +199,7 @@ function checkEditorial(field: Field, value: unknown, path: string, context: Con
     case 'text':
       if (field.url) return link(field.url, field.optional)(value, path, context);
       if (field.options) return choice(Object.keys(field.options), 'Choose one of the listed options.')(value, path, context);
-      return text({ max: field.max ?? (field.multiline ? LIMITS.text : LIMITS.line), multiline: field.multiline,
+      return text({ max: field.max ?? (field.multiline ? contentLimits.text : contentLimits.line), multiline: field.multiline,
         required: field.optional ? undefined : 'Enter ' + field.label.toLowerCase() + '.' })(value, path, context);
     case 'record':
       return shape(Object.fromEntries(Object.entries(field.fields).map(([key, child]) =>
@@ -280,7 +218,7 @@ function check<K extends PageKey>(page: K, value: unknown, field?: Field): { res
   const context: Context = { issues: [] };
   const template = contentPages[page].template;
   if (template === 'fields' && !field) context.issues.push({ path: '', message: FORMAT });
-  const result = (template === 'fields' ? field ? checkEditorial(field, value, '', context) : value : (template === 'research' ? researchCheck : lessonCheck)(value, '', context)) as PageContentMap[K];
+  const result = (template === 'fields' ? field ? checkEditorial(field, value, '', context) : value : researchCheck(value, '', context)) as PageContentMap[K];
   if (!context.issues.length && new TextEncoder().encode(JSON.stringify(result)).length > MAX_CONTENT_BYTES) {
     context.issues.push({ path: '', message: 'This page is too large. Shorten it or remove some sections.' });
   }

@@ -1,5 +1,32 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
   "redirects": [
     {
       "source": "/:path*",
@@ -35,15 +62,20 @@
     {
       "source": "/python.html",
       "destination": "/account.html",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/rstudio.html",
       "destination": "/account.html",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/opensource.html",
+      "destination": "/account.html",
+      "permanent": true
+    },
+    {
+      "source": "/projects.html",
       "destination": "/account.html",
       "permanent": true
     }

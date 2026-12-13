@@ -134,13 +134,17 @@ test('unified participant and invitation pages deduplicate, sort and use scoped 
   await assert.rejects(() => fix.service.listMembers('accepted', page.nextCursor), error => error.state === 'invalid-request');
 });
 
-test('quota retries are bounded and rate/auth failures never cause organization creation', async () => {
+test('quota retries are bounded and rate/auth failures never cause organization creation', async t => {
+  const lines = [];
+  t.mock.method(console, 'error', line => { lines.push(line); });
   for (const status of [403,429]) {
     const fix = fixture(createOrganizationService);
     fix.gateway.addMember = async () => { throw Object.assign(Error('provider detail'), {status}); };
     await assert.rejects(addStudent.bind(null,fix), error => error.state === (status === 429 ? 'rate-limited' : 'unavailable'));
     assert.equal(fix.calls.length,0);
   }
+  // Only the unexpected 403 is logged; rate limiting is expected.
+  assert.deepEqual(lines, ['[ebs:team-admin.provider] unexpected error: Error status=403 provider detail']);
   const fix = fixture(createOrganizationService);let attempts=0;
   fix.gateway.addMember = async () => { attempts++;throw Object.assign(Error('quota'), {status:403,code:'organization_membership_quota_exceeded'}); };
   await assert.rejects(addStudent.bind(null,fix), error => error.state === 'processing');

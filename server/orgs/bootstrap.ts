@@ -1,4 +1,4 @@
-import { OrganizationProblem, type OrganizationGateway, type OrganizationStore, type PoolConfiguration } from './types.js';
+import { ORGANIZATION_CEILING, OrganizationProblem, POOL_SEAT_LIMIT, type OrganizationGateway, type OrganizationStore, type PoolConfiguration } from './types.js';
 
 export function createOrganizationBootstrap({ gateway, store, config }: { gateway: OrganizationGateway; store: OrganizationStore; config: PoolConfiguration }) {
   async function report() {
@@ -9,8 +9,8 @@ export function createOrganizationBootstrap({ gateway, store, config }: { gatewa
     let registry = null;
     try { registry = await store.list(); }
     catch (error) { if ((error as { code?: string }).code !== '42P01') throw error; }
-    const seeds = await Promise.all([pending, accepted].map(async org => { const usage = await gateway.seatUsage(org.id); return { id: org.id, name: org.name, currentLimit: usage.limit, suggestedLimit: 20, members: usage.members, invitations: usage.invitations }; }));
-    return { instanceId: instance.id, environment: instance.environmentType, team: { id: team.id, name: team.name }, seeds, organizationCount: organizations.length, ceiling: 100, schemaReady: registry !== null, registry, changesApplied: false };
+    const seeds = await Promise.all([pending, accepted].map(async org => { const usage = await gateway.seatUsage(org.id); return { id: org.id, name: org.name, currentLimit: usage.limit, suggestedLimit: POOL_SEAT_LIMIT, members: usage.members, invitations: usage.invitations }; }));
+    return { instanceId: instance.id, environment: instance.environmentType, team: { id: team.id, name: team.name }, seeds, organizationCount: organizations.length, ceiling: ORGANIZATION_CEILING, schemaReady: registry !== null, registry, changesApplied: false };
   }
   return {
     report,

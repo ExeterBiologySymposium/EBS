@@ -2,13 +2,12 @@ import { useRegistrationStatus } from '../registration-status';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { PenLine } from 'lucide-react';
 import { AuthContext, LearningLink, RegistrationLink } from '../auth';
-import { CodeBlock } from '../page-controls';
 import { readPublishedContent } from './api';
 import { isStudentApplicationUrl } from './urls';
 import { safeCopyUrl } from './page-copy';
 import {
   contentPages, isExternalUrl, paragraphs, placeLinks, urlProblem,
-  type LessonContent, type LessonSection, type LinkPlacement, type PageContentMap, type PageKey, type ResearchContent, type RichText,
+  type LinkPlacement, type PageContentMap, type PageKey, type ResearchContent, type RichText,
 } from './model';
 
 // Reader components. Layouts and heading levels are fixed here; editors only supply text and links.
@@ -42,10 +41,6 @@ export function RichTextView({ value }: { value: RichText }) {
     if (at < part.length) nodes.push(<Lines key={`t${at}`} text={part.slice(at)} />);
     return <p key={index}>{nodes}</p>;
   })}</>;
-}
-function SectionHeader({ heading, intro }: { heading: string; intro: string }) {
-  if (!heading) return intro ? <p className="lesson-intro"><Lines text={intro} /></p> : null;
-  return <div className="section-header"><h2>{heading}</h2>{intro && <p><Lines text={intro} /></p>}</div>;
 }
 function Checklist({ items }: { items: string[] }) {
   return <div className="checklist">{items.map((item, index) => <div className="checklist__item" key={index}><span>{item}</span></div>)}</div>;
@@ -119,60 +114,9 @@ export function ResearchView({ content }: { content: ResearchContent }) {
   </>;
 }
 
-function LessonBlock({ section }: { section: LessonSection }) {
-  switch (section.type) {
-    case 'text': return <div className="lesson-block lesson-text">
-      {section.heading && <h2>{section.heading}</h2>}
-      {section.body.text.trim() && (section.highlight ? <div className="callout"><RichTextView value={section.body} /></div> : <RichTextView value={section.body} />)}
-    </div>;
-    case 'list': {
-      const List = section.numbered ? 'ol' : 'ul';
-      return <div className="lesson-block"><SectionHeader heading={section.heading} intro={section.intro} />
-        <List className="lesson-list">{section.items.map((item, index) => <li key={index}><Lines text={item} /></li>)}</List>
-      </div>;
-    }
-    case 'links': return <div className="lesson-block"><SectionHeader heading={section.heading} intro={section.intro} />
-      <ul className="lesson-links">{section.links.map((entry, index) => <li key={index}>
-        <SiteLink href={entry.url}>{entry.label}</SiteLink>
-        {entry.description && <p><Lines text={entry.description} /></p>}
-      </li>)}</ul>
-    </div>;
-    case 'images': return <div className="lesson-block"><SectionHeader heading={section.heading} intro={section.intro} />
-      <div className={`poster-pair${section.images.length === 1 ? ' poster-pair--single' : ''}`}>{section.images.map((image, index) => <figure className="context-media context-media--poster" key={index}>
-        {!urlProblem(image.src, 'image') && <img src={image.src} alt={image.alt} loading="lazy" />}
-        {image.caption && <figcaption>{image.caption}</figcaption>}
-      </figure>)}</div>
-    </div>;
-    case 'code': return <div className="lesson-block"><SectionHeader heading={section.heading} intro={section.intro} />
-      <CodeBlock text={section.code} label={section.language.trim() || undefined} />
-    </div>;
-  }
-}
-export function LessonView({ content }: { content: LessonContent }) {
-  // A section with a heading starts a new page section; untitled sections continue the previous one.
-  const groups: LessonSection[][] = [];
-  for (const section of content.sections) {
-    if (!groups.length || section.heading.trim()) groups.push([section]);
-    else groups[groups.length - 1].push(section);
-  }
-  const sectionLinks = groups.flatMap((group, index) => group[0].heading.trim() ? [{ id: `lesson-section-${index + 1}`, title: group[0].heading }] : []);
-  return <>
-    <section className="page-heading"><div className="shell">
-      {content.eyebrow && <p className="eyebrow">{content.eyebrow}</p>}
-      <h1>{content.title}</h1>
-      {content.lead && <p className="lead"><Lines text={content.lead} /></p>}
-    </div></section>
-    {sectionLinks.length > 1 && <nav className="shell lesson-contents" aria-label="On this page">
-      <h2>On this page</h2>
-      <ul>{sectionLinks.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}</ul>
-    </nav>}
-    {groups.map((group, index) => <section className="section" id={`lesson-section-${index + 1}`} key={index}><div className="shell">
-      {group.map((section, item) => <LessonBlock key={item} section={section} />)}
-    </div></section>)}
-  </>;
-}
-export function PageView<K extends PageKey>({ page, content }: { page: K; content: PageContentMap[K] }) {
-  return contentPages[page].template === 'research' ? <ResearchView content={content as ResearchContent} /> : <LessonView content={content as LessonContent} />;
+/** Renders a typed (non-editorial) page. Student research is the only such template. */
+export function PageView<K extends PageKey>({ content }: { page: K; content: PageContentMap[K] }) {
+  return <ResearchView content={content as ResearchContent} />;
 }
 
 // Published content survives remounts (for example, an access re-check on focus) within this tab.

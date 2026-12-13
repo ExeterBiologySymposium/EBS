@@ -1,10 +1,10 @@
 # Member access
 
-EBS uses Clerk membership in **Accepted** to authorize Events (including its poster), the [Dataset library](dataset-library.md), protected browser bundles, `/enzyme_activity.csv`, and `/guides/**`. Public symposium pages and the signed-in application forms remain available without acceptance. Old Coding, Resources, Python, R/RStudio, and Open Source page URLs redirect to Account.
+EBS uses Clerk membership in **Accepted** to authorize Events (including its poster), the [Dataset library](dataset-library.md), protected browser bundles, `/enzyme_activity.csv`, and `/guides/**`. Public symposium pages and the signed-in application forms remain available without acceptance. Old Coding, Resources, Python, R/RStudio, Open Source and research-projects page URLs redirect permanently to Account.
 
 ## Website content
 
-The content API checks Accepted membership for the two member pages, checks Team membership for the administration page and filters Account guidance by reader status. Every editor request checks Team membership. The editor retains four retired pages for Team use. See [Website content editor](website-content.md).
+The content API checks Accepted membership for the two member pages, checks Team membership for the administration page and filters Account guidance by reader status. Every editor request checks Team membership. See [Website content editor](website-content.md).
 
 ## Team administration and organization rollover
 
@@ -43,7 +43,7 @@ The public key is `VITE_CLERK_PUBLISHABLE_KEY`, with the existing `NEXT_PUBLIC_C
 
 Use `vercel dev` for full local server authorization. `vite` alone supplies the frontend and cannot implement the membership API or protect downloads. Production requires Vercel routing middleware and the `/api/access` function; a plain static host is insufficient.
 
-Protected responses use private/no-store caching. A dedicated `/protected-assets/` bundle keeps lesson bodies out of public JavaScript and prerendered HTML. Public repository history and third-party services retain their own visibility and access policies.
+Protected responses use private/no-store caching. A dedicated `/protected-assets/` bundle keeps member page content out of public JavaScript and prerendered HTML. Public repository history and third-party services retain their own visibility and access policies.
 
 ## Verification
 

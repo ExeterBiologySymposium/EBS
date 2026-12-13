@@ -1,5 +1,5 @@
-import { neon } from '@neondatabase/serverless';
 import { CONTENT_SCHEMA_VERSION, type PageKey } from '../../src/content/model.js';
+import { neonQuery, type Query } from '../database.js';
 
 export type Actor = { id: string; name: string };
 export type StoredPage = {
@@ -28,7 +28,6 @@ export interface ContentStore {
   version(page: PageKey, revision: number): Promise<(StoredVersion & { content: unknown }) | null>;
 }
 
-type Query = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
 const columns = 'schema_version, revision, draft, edited_at, edited_by, edited_by_name, published, published_schema_version, published_revision, published_at, published_by, published_by_name';
 const time = (value: unknown) => value instanceof Date ? value.toISOString() : String(value);
 const optional = <T>(value: unknown, map: (value: unknown) => T) => value === null || value === undefined ? null : map(value);
@@ -97,6 +96,5 @@ export function createContentStore(query: Query, instanceId: string): ContentSto
 }
 
 export function neonContentStore(connection: string, instanceId: string): ContentStore {
-  const sql = neon(connection);
-  return createContentStore((text, params) => sql.query(text, params, { fetchOptions: { signal: AbortSignal.timeout(10000) } }), instanceId);
+  return createContentStore(neonQuery(connection), instanceId);
 }

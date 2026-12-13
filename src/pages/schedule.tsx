@@ -2,6 +2,7 @@ import { usePageCopy, safeCopyUrl, usePageCopyState } from '../content/page-copy
 import { definition } from '../content/copy/schedule';
 import { useEffect, useState } from 'react';
 import { fetchScheduleFeed } from '../schedule-feed';
+import { withTimeout } from '../abort';
 import { readPublishedContent } from '../content/api';
 import { researchersInitial } from '../content/defaults/researchers';
 import type { TimelineEntry } from '../content/model';
@@ -37,7 +38,7 @@ export default function PageContent() {
   useEffect(() => {
     if (published) return;
     const controller = new AbortController();
-    void fetchScheduleFeed(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])).then(value => {
+    void fetchScheduleFeed(withTimeout(controller.signal, 15000)).then(value => {
       if (!controller.signal.aborted) setFeed(value);
     });
     return () => controller.abort();
@@ -45,10 +46,10 @@ export default function PageContent() {
   const rows = published ? editorial.rows : feed.rows ?? editorial.rows;
   const sessions = published ? editorial.sessions : feed.sessions ?? editorial.sessions;
   return <div className="page-layout layout-schedule">
-<section className={"page-heading"}>
-<div className={"shell"}>
+<section className="page-heading">
+<div className="shell">
 <h1>{editorial.pageHeading.title}</h1>
-<p className={"lead"}>{editorial.pageHeading.april25th2027PhillipsExeterAcademy}</p>
+<p className="lead">{editorial.pageHeading.april25th2027PhillipsExeterAcademy}</p>
 </div>
 </section>
 <section className="section schedule-checkpoints" aria-labelledby="schedule-checkpoints-title">
@@ -67,29 +68,29 @@ export default function PageContent() {
     <p><a href="researchers.html#timeline">Student research timeline</a></p>
   </div>
 </section>
-<section className={"section"}>
-<div className={"shell reading"}>
+<section className="section">
+<div className="shell reading">
 <div>
 <h2 className="schedule-day-title">Symposium day</h2>
-<div aria-label={"Scrollable symposium schedule"} className={"table-wrap"} role={"region"} tabIndex={0}>
-<table aria-label={"Symposium day schedule with times, events, and locations"} className={"sched-table"}>
+<div aria-label="Scrollable symposium schedule" className="table-wrap" role="region" tabIndex={0}>
+<table aria-label="Symposium day schedule with times, events, and locations" className="sched-table">
 <thead>
 <tr>
-<th scope={"col"}>{editorial.page.timeEasternTime}</th>
-<th scope={"col"}>{editorial.page.event}</th>
-<th scope={"col"}>{editorial.page.location}</th>
+<th scope="col">{editorial.page.timeEasternTime}</th>
+<th scope="col">{editorial.page.event}</th>
+<th scope="col">{editorial.page.location}</th>
 </tr>
 </thead>
 <tbody id="schedule-body">{rows.map(({ time, event, location }, index) =>
   <tr key={index}><td>{time}</td><td>{event}</td><td>{location}</td></tr>)}</tbody>
 </table>
 </div>
-<p className={"form-hint"}>{editorial.page.scheduleProvisionalMayShiftSlightlyAs}</p>
+<p className="form-hint">{editorial.page.scheduleProvisionalMayShiftSlightlyAs}</p>
 </div>
 </div>
 </section>
-<section className={"section"}>
-<div className={"shell"}>
+<section className="section">
+<div className="shell">
 <div className={!published && feed.sessions ? 'session-grid' : 'grid columns-4'} id="session-info-grid">
   {sessions.map(({ title, description }, index) => !published && feed.sessions
     ? <section key={index}><h3>{title}</h3><p>{description}</p></section>
@@ -97,14 +98,14 @@ export default function PageContent() {
 </div>
 </div>
 </section>
-<section className={"section"}>
-<div className={"shell"}>
-<div className={"next-step"}>
+<section className="section">
+<div className="shell">
+<div className="next-step">
 <h2>{editorial.registerUpdates.registerUpdates}</h2>
 <p>{editorial.registerUpdates.whetherRePresentingJudgingOrVisiting}</p>
-<div className={"actions"}>
-<a className={"button primary"} href={safeCopyUrl(editorial.registerUpdates.hrefRegisterInterest)}>{editorial.registerUpdates.registerInterest}</a>
-<a className={"button secondary"} href={safeCopyUrl(editorial.registerUpdates.hrefReadFaq)}>{editorial.registerUpdates.readFaq}</a>
+<div className="actions">
+<a className="button primary" href={safeCopyUrl(editorial.registerUpdates.hrefRegisterInterest)}>{editorial.registerUpdates.registerInterest}</a>
+<a className="button secondary" href={safeCopyUrl(editorial.registerUpdates.hrefReadFaq)}>{editorial.registerUpdates.readFaq}</a>
 </div>
 </div>
 </div>

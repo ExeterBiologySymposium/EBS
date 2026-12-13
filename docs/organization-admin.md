@@ -55,7 +55,7 @@ Local implementation does not apply this setup, create live organizations, send 
 
 ## Verification
 
-Run `npm run test:org-admin`, `npm run typecheck`, `npm run build`, `node --test scripts/update-seo.test.mjs`, and `node scripts/update-seo.mjs --check`. The SQL suite uses the installed optional `@electric-sql/pglite` PostgreSQL runtime when present and explicitly reports a skip when it is absent. Do not count a skipped SQL suite as database verification.
+Run `npm run check` (typecheck, every test suite and the SEO check) and `npm run build`. The SQL suite runs against `@electric-sql/pglite`, a devDependency; it reports a skip only if that package is missing, and a skipped SQL suite is not database verification.
 
 `node scripts/org-browser-fixture.mjs` starts a localhost-only fake-provider fixture on port 4180. It cannot send real email or mutate Clerk. Verify exact lookup, Pending/Accepted selection, acceptance cleanup retry, invitation views, pagination, full-capacity disabled submission, revoked Team access, native-widget permission/context boundaries, and desktop/mobile keyboard behavior. The mocked widgets do not establish live Clerk invitation delivery or native UI behavior.
 

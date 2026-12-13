@@ -10,13 +10,14 @@ try {
   const { productionPoolConfiguration } = await vite.ssrLoadModule('/server/orgs/runtime.ts');
   const { neonOrganizationStore } = await vite.ssrLoadModule('/server/orgs/store.ts');
   const { createOrganizationBootstrap } = await vite.ssrLoadModule('/server/orgs/bootstrap.ts');
+  const { databaseUrl } = await vite.ssrLoadModule('/server/database.ts');
   const { client, origins, publishableKey } = clerkConfiguration();
   const origin = new URL(origins[0]);
   if (origin.protocol !== 'https:' || origin.origin !== origins[0]) throw Error('configuration');
   const gateway = createClerkOrganizationGateway(client, new URL('/accept-invitation.html', origin).href, publishableKey);
   const instance = await gateway.instance();
   const config = productionPoolConfiguration(process.env, process.env.EBS_ORG_INSTANCE_ID || instance.id);
-  const connection = process.env.EBS_ORG_DATABASE_URL || process.env.EBS_DRIVE_DATABASE_URL;
+  const connection = databaseUrl(process.env);
   if (!connection) throw Error('configuration');
   const bootstrap = createOrganizationBootstrap({ gateway, config, store: neonOrganizationStore(connection, config.instanceId) });
   const apply = process.argv.includes('--apply');

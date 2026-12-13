@@ -3,9 +3,8 @@ import { test } from 'node:test';
 import { createServer } from 'vite';
 import { fixture } from './org-fixture.mjs';
 const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
-let createAdminHandlers, createOrganizationService, productionPoolConfiguration, createClerkOrganizationGateway, createOrganizationBootstrap, driveConfiguration, createFolderHandlers;
+let createAdminHandlers, createOrganizationService, productionPoolConfiguration, createClerkOrganizationGateway, createOrganizationBootstrap, createFolderHandlers;
 try {
-  ({ driveConfiguration } = await vite.ssrLoadModule('/server/drive/config.ts'));
   ({ createFolderHandlers } = await vite.ssrLoadModule('/server/participant-folders.ts'));
   ({ createOrganizationBootstrap } = await vite.ssrLoadModule('/server/orgs/bootstrap.ts'));
   ({ createAdminHandlers } = await vite.ssrLoadModule('/server/orgs/handlers.ts'));
@@ -186,8 +185,6 @@ test('an Accepted participant in a later pool sees only an assignment even with 
   const fix=fixture(createOrganizationService);
   fix.organizations.get('org_accepted').members=Array.from({length:20},(_,i)=>({userId:'user_'+i}));
   await fix.service.add('user_student','student@example.test','accepted','user_staff');
-  const configured=driveConfiguration({VERCEL_ENV:'production',EBS_DRIVE_ENABLED:'true',EBS_DRIVE_DATABASE_URL:'postgresql://unused',GOOGLE_OAUTH_CLIENT_ID:'client',GOOGLE_OAUTH_CLIENT_SECRET:'secret',GOOGLE_OAUTH_REFRESH_TOKEN:'refresh',GOOGLE_DRIVE_OWNER_EMAIL:'owner@example.test',EBS_DRIVE_STAFF_EMAILS:'staff@example.test',CLERK_ACCEPTED_ORG_ID:'org_accepted',EBS_DRIVE_PARENT_ID:'parent',EBS_DRIVE_TEMPLATE_ID:'template'});
-  assert.equal(configured.namespace,'org_accepted:parent:template');
   let customUrl = 'https://files.example.test/research';
   const handler = createFolderHandlers({
     authenticate: async () => 'user_student',

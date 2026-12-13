@@ -1,3 +1,4 @@
+import { withTimeout } from '../abort';
 import { validatePageContent, type PageContentMap, type PageKey } from './model';
 
 export class ContentRequestError extends Error {
@@ -8,11 +9,10 @@ export class ContentRequestError extends Error {
 }
 
 export async function contentRequest<T>(query: Record<string, string>, options: { signal?: AbortSignal; body?: object } = {}): Promise<T> {
-  const timeout = AbortSignal.timeout(20000);
   let response: Response;
   try {
     response = await fetch('/api/page-content?' + new URLSearchParams(query), {
-      credentials: 'same-origin', cache: 'no-store', signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+      credentials: 'same-origin', cache: 'no-store', signal: withTimeout(options.signal, 20000),
       ...(options.body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options.body) } : {}),
     });
   } catch (error) {

@@ -1,9 +1,18 @@
 export const symposiumVenue = 'Phillips Exeter Academy — Phelps Lobby and Grainger.';
-export const studentRegistrationDeadline = { date: '2026-12-11', label: 'December 11, 2026' };
+/** Applications close at midnight Eastern at the end of `date`; `closesAt` is that instant and drives the gate. */
+export const studentRegistrationDeadline = { date: '2026-12-11', label: 'December 11, 2026', closesAt: '2026-12-12T05:00:00Z' };
 
-export const researchQuestionDeadline = { date: '2026-12-18', label: 'Friday, December 18, 2026' };
+export const researchQuestionDeadline = { date: '2026-12-18', label: 'Friday, December 18, 2026', shortLabel: 'December 18, 2026' };
 
 export type ScheduleRow = { time: string; event: string; location: string };
+
+/** Orientation, welcome and keynote rows. Also the defaults in content/copy/schedule.ts, whose stored values must not change. */
+export const openingRows: readonly Readonly<ScheduleRow>[] = [
+  { time: '9:00 – 9:10 AM', event: 'Symposium Orientation & Logistics', location: 'Grainger' },
+  { time: '9:10 – 9:15 AM', event: 'Faculty Welcome Address', location: 'Grainger' },
+  { time: '9:15 – 10:15 AM', event: 'Opening Keynote Presentation', location: 'Grainger' },
+];
+const opening = () => openingRows.map(row => ({ ...row }));
 
 export function ensureKeynote(rows: ScheduleRow[]): ScheduleRow[] {
   if (rows.some(row => row.event.trim().toLowerCase().includes('keynote'))) return rows;
@@ -20,18 +29,11 @@ export function ensureKeynote(rows: ScheduleRow[]): ScheduleRow[] {
   if (openingIndex >= 0) {
     return alignOpeningTimes([
       ...rows.slice(0, openingIndex),
-      { time: '9:00 – 9:10 AM', event: 'Symposium Orientation & Logistics', location: 'Grainger' },
-      { time: '9:10 – 9:15 AM', event: 'Faculty Welcome Address', location: 'Grainger' },
-      { time: '9:15 – 10:15 AM', event: 'Opening Keynote Presentation', location: 'Grainger' },
+      ...opening(),
       ...rows.slice(openingIndex + 1)
     ]);
   }
-  return alignOpeningTimes([
-    { time: '9:00 – 9:10 AM', event: 'Symposium Orientation & Logistics', location: 'Grainger' },
-    { time: '9:10 – 9:15 AM', event: 'Faculty Welcome Address', location: 'Grainger' },
-    { time: '9:15 – 10:15 AM', event: 'Opening Keynote Presentation', location: 'Grainger' },
-    ...rows
-  ]);
+  return alignOpeningTimes([...opening(), ...rows]);
 }
 
 export function scheduleLocation(location: string) {
