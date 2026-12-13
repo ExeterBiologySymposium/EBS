@@ -7,7 +7,8 @@ import { StudentApplicationForm } from '../student-application-form';
 import { studentApplicationForm } from '../content/urls';
 import { ClosedStudentRegistration } from '../registration-eligibility';
 import { useRegistrationStatus } from '../registration-status';
-import { researchQuestionDeadline, studentRegistrationDeadline } from '../schedule-details';
+import { researchQuestionDeadline } from '../schedule-details';
+import { RegistrationDeadline } from '../registration-deadline';
 const ParticipantHelp = lazy(() => import('../content/readers/participant-help'));
 const AcceptedAccount = lazy(() => import('./accepted-account'));
 
@@ -44,7 +45,7 @@ export default function AccountPage() {
     {pending && <section className="shell pending-application" aria-labelledby="pending-application-title">
       <h2 id="pending-application-title">{registration === 'open' ? editorial.pendingAccount.applicationHeading : 'Student application'}</h2>
       {registration === 'open' && <>
-        <p>Student registration closes <time dateTime={studentRegistrationDeadline.date}>{studentRegistrationDeadline.label}</time> at midnight Eastern, at the end of the day.</p>
+        <RegistrationDeadline />
         <p>{editorial.pendingAccount.applicationInstructions}</p>
       </>}
       {registration === 'closed' && <ClosedStudentRegistration />}

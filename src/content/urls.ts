@@ -1,6 +1,8 @@
 export type UrlPurpose = 'link' | 'image' | 'form' | 'google-form';
 export const studentApplicationForm = 'https://docs.google.com/forms/d/e/1FAIpQLScLhePk0I1YFo0jGGvxMXjDBsl8t939jxLAxF1o4jOFLu5Maw/viewform';
 export const shortStudentApplicationForm = 'https://forms.gle/vgtVrsBm1UbBhwtv9';
+/** For students registering after the deadline solely to present completed research. */
+export const presenterForm = 'https://forms.gle/TUim3zpv2AwUpLx87';
 const sitePage = /^[a-z0-9][a-z0-9-]*\.html(?:[?#]\S*)?$/i;
 function urlGuidance(purpose: UrlPurpose) {
   return purpose === 'image' ? 'Use a site image (such as /images/…) or a link that starts with https://.'

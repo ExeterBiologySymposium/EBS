@@ -2,9 +2,8 @@ import { createContext, forwardRef, useContext, useEffect, useRef, useState, typ
 import { initialFields, type Field } from './fields';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import {
-  contentLimits, memberDestinations, newSection, sectionTypes, suggestUrl, urlProblem,
-  type ContentIssue, type FormatEntry, type LessonImage, type LessonLink, type LessonSection,
-  type RichText, type SectionType, type TimelineEntry, type UrlPurpose,
+  contentLimits, memberDestinations, suggestUrl, urlProblem,
+  type ContentIssue, type FormatEntry, type PageTemplate, type RichText, type TimelineEntry, type UrlPurpose,
 } from './model';
 
 // ---------------------------------------------------------------- Draft paths
@@ -88,8 +87,8 @@ function revealField(path: string) {
 
 // ---------------------------------------------------------------- Fields
 
-type TextFieldProps = { path: Path; label: string; hint?: string; required?: boolean; multiline?: boolean; rows?: number; code?: boolean; maxLength?: number; list?: string };
-export function TextField({ path, label, hint, required, multiline, rows = 3, code, maxLength, list }: TextFieldProps) {
+type TextFieldProps = { path: Path; label: string; hint?: string; required?: boolean; multiline?: boolean; rows?: number; maxLength?: number };
+export function TextField({ path, label, hint, required, multiline, rows = 3, maxLength }: TextFieldProps) {
   const field = useField<string>(path);
   const describedBy = [hint && `${field.id}-hint`, field.error && `${field.id}-error`].filter(Boolean).join(' ') || undefined;
   const common = {
@@ -101,8 +100,8 @@ export function TextField({ path, label, hint, required, multiline, rows = 3, co
     <label htmlFor={field.id}>{label}{required && <span className="content-required"> (required)</span>}</label>
     {hint && <p className="content-hint" id={`${field.id}-hint`}>{hint}</p>}
     {multiline
-      ? <textarea {...common} rows={rows} className={code ? 'content-code' : undefined} spellCheck={code ? false : undefined} wrap={code ? 'off' : undefined} />
-      : <input {...common} type="text" list={list} />}
+      ? <textarea {...common} rows={rows} />
+      : <input {...common} type="text" />}
     {field.error && <p className="content-error" id={`${field.id}-error`}>{field.error}</p>}
   </div>;
 }
@@ -117,14 +116,6 @@ export function UrlField({ path, label, hint, purpose }: { path: Path; label: st
       onChange={event => field.set(event.target.value)}
       onBlur={() => { const next = suggestUrl(field.value ?? '', purpose); if (next !== field.value) field.set(next); field.touch(); }} />
     {field.error && <p className="content-error" id={`${field.id}-error`}>{field.error}</p>}
-  </div>;
-}
-export function CheckField({ path, label, hint }: { path: Path; label: string; hint?: string }) {
-  const field = useField<boolean>(path);
-  return <div className="content-check">
-    <input id={field.id} type="checkbox" checked={!!field.value} onChange={event => field.set(event.target.checked)} aria-describedby={hint ? `${field.id}-hint` : undefined} />
-    <label htmlFor={field.id}>{label}</label>
-    {hint && <p className="content-hint" id={`${field.id}-hint`}>{hint}</p>}
   </div>;
 }
 export function SelectField({ path, label, hint, options }: { path: Path; label: string; hint?: string; options: Record<string, string> }) {
@@ -155,11 +146,10 @@ type RepeaterProps<T> = {
   path: Path; legend: string; hint?: string; noun: string; max: number; compact?: boolean;
   itemLabel(item: T, index: number): string;
   create(): T;
-  addControls?(add: (item: T) => void, disabled: boolean): ReactNode;
   children(itemPath: Path, item: T, index: number): ReactNode;
 };
 /** Repeated entries with keyboard-friendly reordering, removal with Undo, and focus that follows the entry. */
-export function Repeater<T>({ path, legend, hint, noun, max, compact, itemLabel, create, addControls, children }: RepeaterProps<T>) {
+export function Repeater<T>({ path, legend, hint, noun, max, compact, itemLabel, create, children }: RepeaterProps<T>) {
   const editor = useEditor();
   const items = (getIn(editor.value, path) as T[] | undefined) ?? [];
   const id = fieldId(path);
@@ -204,7 +194,7 @@ export function Repeater<T>({ path, legend, hint, noun, max, compact, itemLabel,
         </>}
       </li>;
     })}</ol>}
-    {addControls ? addControls(add, full) : <button type="button" className="content-add" id={`${id}-add`} disabled={full} onClick={() => add(create())}><Plus size={16} aria-hidden="true" />Add {noun}</button>}
+    <button type="button" className="content-add" id={`${id}-add`} disabled={full} onClick={() => add(create())}><Plus size={16} aria-hidden="true" />Add {noun}</button>
     {full && <p className="content-hint">This list has reached its limit of {max}.</p>}
   </fieldset>;
 }
@@ -271,7 +261,7 @@ export const siteImages: { group: string; images: { src: string; name: string; a
   ] },
 ];
 const allSiteImages = siteImages.flatMap(group => group.images);
-export function ImageFields({ srcPath, altPath, captionPath, optional }: { srcPath: Path; altPath: Path; captionPath?: Path; optional?: boolean }) {
+export function ImageFields({ srcPath, altPath, optional }: { srcPath: Path; altPath: Path; optional?: boolean }) {
   const editor = useEditor();
   const src = (getIn(editor.value, srcPath) as string | undefined) ?? '';
   const alt = (getIn(editor.value, altPath) as string | undefined) ?? '';
@@ -297,7 +287,6 @@ export function ImageFields({ srcPath, altPath, captionPath, optional }: { srcPa
     <UrlField path={srcPath} label="Image link" purpose="image" hint="Filled in when you choose a site image above, or paste a full https:// image link." />
     {src && !urlProblem(src, 'image') && <img className="content-thumb" src={src} alt="" loading="lazy" />}
     <TextField path={altPath} label="Image description (alt text)" required={!optional || !!src} maxLength={contentLimits.alt} hint="Describe what the image shows for people who use screen readers." />
-    {captionPath && <TextField path={captionPath} label="Caption (optional)" maxLength={contentLimits.caption} />}
   </div>;
 }
 
@@ -368,78 +357,21 @@ export function ResearchForm() {
   </>;
 }
 
-function sectionLabel(section: LessonSection, index: number) {
-  const name = sectionTypes[section.type].label;
-  const first = section.heading.trim() || (section.type === 'text' ? shorten(section.body.text, 48) : '');
-  return first ? `${name}: ${first}` : `${name} section ${index + 1}`;
-}
-function SectionFields({ path, section }: { path: Path; section: LessonSection }) {
-  const heading = <TextField path={[...path, 'heading']} label="Heading" hint="Optional. A heading starts a new part of the page; sections without one continue the part above." />;
-  const intro = <TextField path={[...path, 'intro']} label="Introduction" multiline rows={2} />;
-  switch (section.type) {
-    case 'text': return <>{heading}<RichTextField path={[...path, 'body']} label="Text" rows={6} /><CheckField path={[...path, 'highlight']} label="Show as a highlighted note" /></>;
-    case 'list': return <>{heading}{intro}<CheckField path={[...path, 'numbered']} label="Number the items" hint="Use numbers for steps that happen in order." /><StringList path={[...path, 'items']} legend="Items" noun="item" max={100} /></>;
-    case 'links': return <>{heading}{intro}
-      <Repeater<LessonLink> path={[...path, 'links']} legend="Links" noun="link" max={60} create={() => ({ label: '', url: '', description: '' })} itemLabel={(entry, index) => entry.label.trim() || `Link ${index + 1}`}>
-        {itemPath => <>
-          <TextField path={[...itemPath, 'label']} label="Link text" required />
-          <UrlField path={[...itemPath, 'url']} label="Link destination" purpose="link" hint="A site page such as faq.html, a full https:// link, or an email address." />
-          <TextField path={[...itemPath, 'description']} label="Short description (optional)" multiline rows={2} />
-        </>}
-      </Repeater>
-    </>;
-    case 'images': return <>{heading}{intro}
-      <Repeater<LessonImage> path={[...path, 'images']} legend="Images" noun="image" max={30} create={() => ({ src: '', alt: '', caption: '' })} itemLabel={(entry, index) => entry.caption.trim() || allSiteImages.find(image => image.src === entry.src)?.name || `Image ${index + 1}`}>
-        {itemPath => <ImageFields srcPath={[...itemPath, 'src']} altPath={[...itemPath, 'alt']} captionPath={[...itemPath, 'caption']} />}
-      </Repeater>
-    </>;
-    case 'code': return <>{heading}{intro}
-      <TextField path={[...path, 'language']} label="Language label (optional)" list="content-code-languages" maxLength={contentLimits.language} hint="Shown above the code, for example Python or R." />
-      <TextField path={[...path, 'code']} label="Code" required multiline code rows={10} maxLength={contentLimits.text} hint="Shown exactly as typed. Readers can copy it; it never runs on the website." />
-    </>;
-  }
-}
-export function LessonForm() {
-  const editor = useEditor();
-  const sections = (getIn(editor.value, ['sections']) as LessonSection[] | undefined) ?? [];
-  return <>
-    <Group title="Page heading" prefixes={['eyebrow', 'title', 'lead']} open>
-      <TextField path={['eyebrow']} label="Small label above the title" hint="Optional, for example Coming soon or For EBS participants." />
-      <TextField path={['title']} label="Page title" required />
-      <TextField path={['lead']} label="Introduction" multiline />
-    </Group>
-    <Group title="Page sections" detail={`${sections.length} section${sections.length === 1 ? '' : 's'}`} prefixes={['sections']} open>
-      <Repeater<LessonSection> path={['sections']} legend="Sections, in page order" noun="section" max={80}
-        hint={sections.length ? undefined : 'This page has no sections yet. Add text, lists, links, images or code below.'}
-        create={() => newSection('text')} itemLabel={sectionLabel}
-        addControls={(add, disabled) => <div className="content-section-types" role="group" aria-label="Add a section" id={`${fieldId(['sections'])}-add`} tabIndex={-1}>
-          {(Object.keys(sectionTypes) as SectionType[]).map(type => <button type="button" key={type} disabled={disabled} onClick={() => add(newSection(type))}>
-            <span className="content-section-type"><Plus size={16} aria-hidden="true" />Add {sectionTypes[type].label.toLowerCase()}</span>
-            <span className="content-hint">{sectionTypes[type].description}</span>
-          </button>)}
-        </div>}>
-        {(itemPath, section) => <SectionFields path={itemPath} section={section} />}
-      </Repeater>
-      <datalist id="content-code-languages">{['Python', 'R', 'Shell', 'SQL', 'JavaScript'].map(language => <option key={language} value={language} />)}</datalist>
-    </Group>
-  </>;
-}
-
 // ---------------------------------------------------------------- Error summary
 
-function locate(template: 'research' | 'lesson' | 'fields', path: string) {
+function locate(template: PageTemplate, path: string) {
   const [first, second, third] = path.split('.');
   if (template === 'fields') return 'Page content';
-  if (template === 'lesson') return first === 'sections' && second !== undefined ? `Section ${Number(second) + 1}` : 'Page heading';
   const group = ({ overview: 'Research overview', timeline: 'Timeline', formats: 'Presentation formats', support: 'Research support', registration: 'Register as a student' } as Record<string, string>)[first] ?? 'Page heading';
   return second === 'entries' && third !== undefined ? `${group}, entry ${Number(third) + 1}` : group;
 }
-export const ErrorSummary = forwardRef<HTMLDivElement, { template: 'research' | 'lesson' | 'fields'; issues: ContentIssue[] }>(function ErrorSummary({ template, issues }, ref) {
+export const ErrorSummary = forwardRef<HTMLDivElement, { template: PageTemplate; issues: ContentIssue[] }>(function ErrorSummary({ template, issues }, ref) {
   return <div className="content-summary" ref={ref} tabIndex={-1} role="alert" aria-labelledby="content-summary-title">
     <h3 id="content-summary-title">{issues.length === 1 ? 'Fix this problem before saving' : `Fix these ${issues.length} problems before saving`}</h3>
     <ul>{issues.slice(0, 20).map((issue, index) => <li key={`${issue.path}-${index}`}>
       <button type="button" onClick={() => focusPath(issue.path)}><strong>{locate(template, issue.path)}:</strong> {issue.message}</button>
     </li>)}</ul>
+    {issues.length > 20 && <p>{`…and ${issues.length - 20} more`}</p>}
   </div>;
 });
 

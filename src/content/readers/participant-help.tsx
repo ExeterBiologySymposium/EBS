@@ -1,32 +1,82 @@
 import { useEditorialContent, safeCopyUrl } from '../page-copy';
 import type { definition } from '../copy/accepted-account';
 import type { Value } from '../fields';
+import { researchQuestionDeadline } from '../../schedule-details';
+
 export default function ParticipantHelp() {
-  const editorial = useEditorialContent<{ participantHelp: Value<typeof definition> }>('account').participantHelp; return <>
-  <section className="section" aria-labelledby="participant-help-title"><div className="shell reading">
-    <h2 id="participant-help-title">{editorial.participantQuestions.participantQuestions}</h2>
-    <details className="disclosure" id="finding-resources"><summary>{editorial.whereDoIFindMyResearch.whereDoIFindMyResearch}</summary>
-      <p>{editorial.whereDoIFindMyResearch.openFolderAboveMaterialsSharedWith + " "}<a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefEmailSupport)}>{editorial.whereDoIFindMyResearch.emailSupport}</a>{" " + editorial.whereDoIFindMyResearch.regularOfficeHours}</p>
-      <p>Visit the <a href={safeCopyUrl(editorial.whereDoIFindMyResearch.hrefDatasetLibrary)}>{editorial.whereDoIFindMyResearch.datasetLibrary}</a>{" " + editorial.whereDoIFindMyResearch.freeDatasetsStepByStepTool}</p>
-    </details>
-    <details className="disclosure" id="research-folder"><summary>{editorial.researchDocumentAccess.question}</summary>
-      <p>{editorial.researchDocumentAccess.instructions}</p>
-      <p><a href={safeCopyUrl(editorial.researchDocumentAccess.hrefContactUs)}>{editorial.researchDocumentAccess.contactUs}</a>{" " + editorial.researchDocumentAccess.help}</p>
-    </details>
-    <details className="disclosure" id="research-help"><summary>{editorial.howDoIChooseTopicTools.howDoIChooseTopicTools}</summary>
-      <p>{editorial.howDoIChooseTopicTools.startWithSpecificBiologyQuestionCan + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefDatasetLibrary)}>{editorial.howDoIChooseTopicTools.datasetLibrary}</a>{" " + editorial.howDoIChooseTopicTools.pairsDatasets14ResearchFieldsWith + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefStudentResearch)}>{editorial.howDoIChooseTopicTools.studentResearch}</a>{" " + editorial.howDoIChooseTopicTools.projectExamplesOr + " "}<a href={safeCopyUrl(editorial.howDoIChooseTopicTools.hrefAskEbsTeam)}>{editorial.howDoIChooseTopicTools.askEbsTeam}</a>{" " + editorial.howDoIChooseTopicTools.helpNarrowingIdea}</p>
-    </details>
-    <details className="disclosure" id="research-checkpoints"><summary>{editorial.whatDoISubmitWhen.whatDoISubmitWhen}</summary>
-      <p>Finalize your research question by December 18, 2026. {editorial.whatDoISubmitWhen.checkStudentResearchPageCurrentCheckpoint + " "}<a href={safeCopyUrl(editorial.whatDoISubmitWhen.hrefStudentResearch)}>{editorial.whatDoISubmitWhen.studentResearch}</a>{" " + editorial.whatDoISubmitWhen.requirements}</p>
-    </details>
-    <details className="disclosure" id="presentation-preparation"><summary>{editorial.whatDoIPresentBring.whatDoIPresentBring}</summary>
-      <p>{editorial.whatDoIPresentBring.presentResearchPosterExplainItJudges + " "}<a href={safeCopyUrl(editorial.whatDoIPresentBring.hrefSchedule)}>{editorial.whatDoIPresentBring.schedule}</a>{" " + editorial.whatDoIPresentBring.eventTimings}</p>
-    </details>
-    <details className="disclosure" id="food-and-guests"><summary>{editorial.willThereBeFoodCanI.willThereBeFoodCanI}</summary>
-      <p>{editorial.willThereBeFoodCanI.lunchRefreshmentsAreProvidedRegisteredPerson + " "}<a href={safeCopyUrl(editorial.willThereBeFoodCanI.hrefCheckWithEbs)}>{editorial.willThereBeFoodCanI.checkWithEbs}</a>{" " + editorial.willThereBeFoodCanI.beforeMakingGuestPlans}</p>
-    </details>
-    <details className="disclosure" id="attendance-changes"><summary>{editorial.canIChangeBetweenOnlinePerson.canIChangeBetweenOnlinePerson}</summary>
-      <p><a href={safeCopyUrl(editorial.canIChangeBetweenOnlinePerson.hrefContactEbs)}>{editorial.canIChangeBetweenOnlinePerson.contactEbs}</a>{" " + editorial.canIChangeBetweenOnlinePerson.asSoonAsPlansChangeSwitching}</p>
-    </details>
-  </div></section>
-</>; }
+  const {
+    participantQuestions, whereDoIFindMyResearch: resources, researchDocumentAccess: folder, howDoIChooseTopicTools: topic,
+    whatDoISubmitWhen: checkpoints, whatDoIPresentBring: presenting, willThereBeFoodCanI: food, canIChangeBetweenOnlinePerson: attendance,
+  } = useEditorialContent<{ participantHelp: Value<typeof definition> }>('account').participantHelp;
+  return <>
+    <section className="section" aria-labelledby="participant-help-title">
+      <div className="shell reading">
+        <h2 id="participant-help-title">{participantQuestions.participantQuestions}</h2>
+        <details className="disclosure" id="finding-resources">
+          <summary>{resources.whereDoIFindMyResearch}</summary>
+          <p>
+            {resources.openFolderAboveMaterialsSharedWith + " "}
+            <a href={safeCopyUrl(resources.hrefEmailSupport)}>{resources.emailSupport}</a>
+            {" " + resources.regularOfficeHours}
+          </p>
+          <p>
+            Visit the <a href={safeCopyUrl(resources.hrefDatasetLibrary)}>{resources.datasetLibrary}</a>
+            {" " + resources.freeDatasetsStepByStepTool}
+          </p>
+        </details>
+        <details className="disclosure" id="research-folder">
+          <summary>{folder.question}</summary>
+          <p>{folder.instructions}</p>
+          <p>
+            <a href={safeCopyUrl(folder.hrefContactUs)}>{folder.contactUs}</a>
+            {" " + folder.help}
+          </p>
+        </details>
+        <details className="disclosure" id="research-help">
+          <summary>{topic.howDoIChooseTopicTools}</summary>
+          <p>
+            {topic.startWithSpecificBiologyQuestionCan + " "}
+            <a href={safeCopyUrl(topic.hrefDatasetLibrary)}>{topic.datasetLibrary}</a>
+            {" " + topic.pairsDatasets14ResearchFieldsWith + " "}
+            <a href={safeCopyUrl(topic.hrefStudentResearch)}>{topic.studentResearch}</a>
+            {" " + topic.projectExamplesOr + " "}
+            <a href={safeCopyUrl(topic.hrefAskEbsTeam)}>{topic.askEbsTeam}</a>
+            {" " + topic.helpNarrowingIdea}
+          </p>
+        </details>
+        <details className="disclosure" id="research-checkpoints">
+          <summary>{checkpoints.whatDoISubmitWhen}</summary>
+          <p>
+            {`Finalize your research question by ${researchQuestionDeadline.shortLabel}. `}
+            {checkpoints.checkStudentResearchPageCurrentCheckpoint + " "}
+            <a href={safeCopyUrl(checkpoints.hrefStudentResearch)}>{checkpoints.studentResearch}</a>
+            {" " + checkpoints.requirements}
+          </p>
+        </details>
+        <details className="disclosure" id="presentation-preparation">
+          <summary>{presenting.whatDoIPresentBring}</summary>
+          <p>
+            {presenting.presentResearchPosterExplainItJudges + " "}
+            <a href={safeCopyUrl(presenting.hrefSchedule)}>{presenting.schedule}</a>
+            {" " + presenting.eventTimings}
+          </p>
+        </details>
+        <details className="disclosure" id="food-and-guests">
+          <summary>{food.willThereBeFoodCanI}</summary>
+          <p>
+            {food.lunchRefreshmentsAreProvidedRegisteredPerson + " "}
+            <a href={safeCopyUrl(food.hrefCheckWithEbs)}>{food.checkWithEbs}</a>
+            {" " + food.beforeMakingGuestPlans}
+          </p>
+        </details>
+        <details className="disclosure" id="attendance-changes">
+          <summary>{attendance.canIChangeBetweenOnlinePerson}</summary>
+          <p>
+            <a href={safeCopyUrl(attendance.hrefContactEbs)}>{attendance.contactEbs}</a>
+            {" " + attendance.asSoonAsPlansChangeSwitching}
+          </p>
+        </details>
+      </div>
+    </section>
+  </>;
+}

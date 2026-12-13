@@ -15,7 +15,6 @@ const readers = {
   schools: lazy(() => import('../pages/schools')),
   judges: lazy(() => import('../pages/judges')),
   events: lazy(() => import('./readers/events')),
-  opensource: lazy(() => import('./readers/opensource')),
   datasets: lazy(() => import('./readers/datasets')),
   account: lazy(() => import('../pages/account')),
   'accept-invitation': lazy(() => import('../pages/accept-invitation')),
@@ -28,7 +27,7 @@ export function EditorialPreviewView({ page, content, label }: { page: Editorial
   const [state, setState] = useState('visitor');
   const [workspace, setWorkspace] = useState('participants');
   const accountPreview = page === 'account' || page === 'student-signup';
-  const signedIn = (accountPreview && state !== 'visitor') || ['admin', 'events', 'opensource', 'datasets'].includes(page);
+  const signedIn = (accountPreview && state !== 'visitor') || ['admin', 'events', 'datasets'].includes(page);
   const auth: AuthState = { ...initialAuth, status: signedIn ? 'signed-in' : 'signed-out',
     access: signedIn ? accountPreview && (page === 'student-signup' || state === 'pending') ? 'pending' : 'accepted' : null };
   const Reader = readers[page];

@@ -3,7 +3,7 @@ import { ContentRequestError, contentRequest } from './content/api';
 import type { Field } from './content/fields';
 import { contentPageGroups, type EditorialPage } from './content/pages';
 import { EditorialPreviewView } from './content/editorial-preview';
-import { EditorContext, EditorialForm, ErrorSummary, LessonForm, ResearchForm, setIn, type EditorState, type Path } from './content/editor-fields';
+import { EditorContext, EditorialForm, ErrorSummary, ResearchForm, setIn, type EditorState, type Path } from './content/editor-fields';
 import { contentIssues, contentPages, isPageKey, sameContent, validatePageContent, type ContentIssue, type PageContent, type PageKey } from './content/model';
 import { PageView } from './content/view';
 
@@ -20,6 +20,29 @@ type Notice =
 
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' }) + ' ET' : '';
 const verbs: Record<WriteAction, string> = { save: 'save', publish: 'publication', restore: 'restoration' };
+const busyStatus: Record<WriteAction | 'check', string> = {
+  save: 'Saving draft…',
+  publish: 'Publishing…',
+  restore: 'Restoring version…',
+  check: 'Checking the saved version…',
+};
+function draftStatus(busy: WriteAction | 'check' | null, dirty: boolean, unpublished: boolean) {
+  if (busy) return busyStatus[busy];
+  if (dirty) return 'Unsaved changes';
+  if (unpublished) return 'Draft saved — not published yet';
+  return 'No unpublished changes';
+}
+function publishHint(dirty: boolean, unpublished: boolean) {
+  if (dirty) return 'Save your draft before publishing.';
+  if (!unpublished) return 'There are no unpublished changes.';
+  return 'Publishing replaces the live page for every reader.';
+}
+const audienceText: Record<(typeof contentPages)[PageKey]['audience'], string> = {
+  public: 'Public — anyone can view this page.',
+  accepted: 'Accepted members — only approved participants can view this page.',
+  team: 'EBS Team — administration is restricted to the team.',
+  account: 'Account — guidance depends on sign-in and approval status.',
+};
 function checked(page: PageKey, value: EditRecord): EditRecord {
   return { ...value, draft: validatePageContent(page, value.draft, value.definition), live: validatePageContent(page, value.live, value.definition) };
 }
@@ -81,6 +104,19 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
     return map;
   }, [issues]);
 
+  // Everything tied to the open page is cleared before the page is (re)loaded.
+  function resetPageState() {
+    setRecord(null);
+    setDraft(null);
+    setLoadError('');
+    setNotice(null);
+    setUndo(null);
+    setShowAll(false);
+    setServerIssues([]);
+    setVersions(null);
+    setVersionPreview(null);
+  }
+
   // Lost Team access closes the whole administration workspace, including any open draft.
   const denied = useCallback((error: unknown) => {
     if (error instanceof ContentRequestError && error.denied) { onDenied(); return true; }
@@ -89,7 +125,7 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
   useEffect(() => {
     const controller = new AbortController();
     previewRequest.current?.abort();
-    setRecord(null); setDraft(null); setLoadError(''); setNotice(null); setUndo(null); setShowAll(false); setServerIssues([]); setVersions(null); setVersionPreview(null);
+    resetPageState();
     contentRequest<EditRecord>({ page, action: 'edit' }, { signal: controller.signal })
       .then(value => { const loaded = checked(page, value); setRecord(loaded); setDraft(loaded.draft); })
       .catch(error => {
@@ -166,7 +202,7 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
     if (state === 'conflict') { setNotice({ kind: 'conflict' }); return; }
     if (state === 'no-changes') {
       setNotice({ kind: 'info', message: 'These changes are already live.' });
-      latest().then(value => { if (mounted.current) accept(value, sent); }).catch(() => {});
+      latest().then(value => { if (mounted.current) accept(value, sent); }).catch(error => { if (mounted.current) denied(error); });
       return;
     }
     if (state === 'invalid' && Array.isArray(error.detail.issues)) { setServerIssues(error.detail.issues as ContentIssue[]); setShowAll(true); }
@@ -293,9 +329,6 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
     <h2>Website content</h2><p className="content-notice-panel" role="status">{setupMessage}</p>
   </div></section>;
 
-  const status = busy === 'save' ? 'Saving draft…' : busy === 'publish' ? 'Publishing…' : busy === 'restore' ? 'Restoring version…' : busy === 'check' ? 'Checking the saved version…'
-    : dirty ? 'Unsaved changes' : unpublished ? 'Draft saved — not published yet' : 'No unpublished changes';
-  const publishHint = dirty ? 'Save your draft before publishing.' : !unpublished ? 'There are no unpublished changes.' : 'Publishing replaces the live page for every reader.';
   return <section className="section content-editor" aria-labelledby="content-editor-title"><div className="shell content-workspace">
     <div className="content-head">
       <h2 id="content-editor-title">Website content</h2>
@@ -306,8 +339,7 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
           {Object.entries(contentPageGroups).map(([group, keys]) => <optgroup key={group} label={group}>{keys.map(key => <option key={key} value={key}>{contentPages[key].label}</option>)}</optgroup>)}
         </select>
       </div>
-      <p className="content-meta"><strong>Audience:</strong> {{ public: 'Public — anyone can view this page.', accepted: 'Accepted members — only approved participants can view this page.',
-          team: 'EBS Team — administration is restricted to the team.', account: 'Account — guidance depends on sign-in and approval status.' }[info.audience]}{' '}
+      <p className="content-meta"><strong>Audience:</strong> {audienceText[info.audience]}{' '}
         <a href={info.route} target="_blank" rel="noopener noreferrer">View the live page<span className="sr-only"> (opens in a new tab)</span></a></p>
       {record?.initialSource && <p className="content-meta">{record.initialSource === 'current-schedule'
         ? 'The editor loaded the current schedule and session information.'
@@ -342,7 +374,7 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
 
       {mode === 'edit' && <div id="content-form" className="content-form" tabIndex={-1}>
         {showAll && issues.length > 0 && <ErrorSummary ref={summaryRef} template={info.template} issues={issues} />}
-        <EditorContext.Provider value={editor}>{info.template === 'research' ? <ResearchForm /> : info.template === 'lesson' ? <LessonForm /> : record.definition && <EditorialForm key={page} definition={record.definition} />}</EditorContext.Provider>
+        <EditorContext.Provider value={editor}>{info.template === 'research' ? <ResearchForm /> : record.definition && <EditorialForm key={page} definition={record.definition} />}</EditorContext.Provider>
       </div>}
       {mode === 'preview' && <Preview page={page} content={draft} label={dirty ? 'Draft preview — includes unsaved changes, not published' : 'Draft preview — not published'} />}
       {mode === 'history' && <div className="content-history-panel">
@@ -362,12 +394,12 @@ export default function ContentEditor({ onDenied }: { onDenied(): void }) {
       </div>}
 
       <div className="content-actionbar" role="group" aria-label="Draft actions">
-        <p className="content-status" role="status" aria-live="polite">{status}</p>
+        <p className="content-status" role="status" aria-live="polite">{draftStatus(busy, dirty, unpublished)}</p>
         {undo && <span className="content-undo">{undo.message} <button type="button" onClick={() => { setDraft(undo.draft); setUndo(null); setAnnouncement('Restored.'); }}>Undo</button></span>}
         {dirty && <button className="button secondary" type="button" disabled={!!busy} onClick={discardChanges}>Discard changes</button>}
         <button className="button" type="button" disabled={!dirty || !!busy} onClick={() => void save()}>{busy === 'save' ? 'Saving…' : 'Save draft'}</button>
         <button className="button" type="button" disabled={dirty || !unpublished || !!busy} aria-describedby="content-publish-hint" onClick={() => void publish()}>{busy === 'publish' ? 'Publishing…' : 'Publish'}</button>
-        <p className="content-hint content-publish-hint" id="content-publish-hint">{publishHint}</p>
+        <p className="content-hint content-publish-hint" id="content-publish-hint">{publishHint(dirty, unpublished)}</p>
       </div>
     </>}
     <p className="sr-only" role="status" aria-live="polite">{announcement}</p>

@@ -6,12 +6,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
-let RegistrationStatusContext, access, model, view, auth, createContentHandlers, createContentStore, initialContent, editorialDefinitions;
+let RegistrationStatusContext, access, model, view, controls, auth, createContentHandlers, createContentStore, initialContent, editorialDefinitions;
 try {
   ({ RegistrationStatusContext } = await vite.ssrLoadModule('/src/registration-status.ts'));
   access = await vite.ssrLoadModule('/server/access.ts');
   model = await vite.ssrLoadModule('/src/content/model.ts');
   view = await vite.ssrLoadModule('/src/content/view.tsx');
+  controls = await vite.ssrLoadModule('/src/page-controls.tsx');
   auth = await vite.ssrLoadModule('/src/auth.tsx');
   ({ createContentHandlers } = await vite.ssrLoadModule('/server/content/handlers.ts'));
   ({ createContentStore } = await vite.ssrLoadModule('/server/content/store.ts'));
@@ -22,8 +23,6 @@ try { ({ PGlite } = await import('@electric-sql/pglite')); } catch { /* Optional
 
 const origin = 'https://ebs.test';
 const render = (element, state = { status: 'signed-out' }, registration = 'open') => renderToStaticMarkup(h(RegistrationStatusContext.Provider, { value: registration }, h(auth.AuthContext.Provider, { value: { ...auth.initialAuth, ...state } }, element)));
-const lesson = (sections, extra = {}) => ({ eyebrow: '', title: 'Python', lead: '', sections, ...extra });
-const text = (body, links = [], extra = {}) => ({ type: 'text', heading: '', body: { text: body, links }, highlight: false, ...extra });
 const issuesFor = (page, value) => model.contentIssues(page, value).map(issue => issue.path);
 
 test('initial content validates and preserves the latest copy, layout and access-aware controls', () => {
@@ -50,11 +49,6 @@ test('initial content validates and preserves the latest copy, layout and access
   assert.match(closed, /Check student eligibility/);
   assert.match(research.timeline.entries[3].description.text, /research question/);
   assert.ok(accepted.includes('<a class="button secondary" href="datasets.html">Dataset library (accepted students)</a>'));
-  const resources = render(h(view.LessonView, { content: initialContent.resources }));
-  assert.equal(resources.match(/<img /g).length, 2);
-  assert.ok(resources.includes('alt="Student research poster about fungal enzyme inhibitors"'));
-  assert.ok(resources.includes('<figcaption>Reya Satam — circadian clock genes and traumatic brain injury</figcaption>'));
-  for (const page of ['python', 'rstudio']) assert.match(render(h(view.LessonView, { content: initialContent[page] })), /Coding lessons are coming soon/);
 });
 
 test('validation names the field for unsafe links, missing text and malformed content', () => {
@@ -70,20 +64,18 @@ test('validation names the field for unsafe links, missing text and malformed co
     'registrationUrl', 'overview.imageSrc', 'overview.areasNote.links.0.phrase', 'timeline.entries.1.title',
     'formats.entries.0.badge', 'support.body.links.2.url', 'registration.secondaryPage',
   ]);
-  const unknown = structuredClone(initialContent.resources);
-  unknown.sections.push({ type: 'html', heading: '', html: '<script>alert(1)</script>' });
-  assert.deepEqual(issuesFor('resources', unknown), ['sections.1']);
-  assert.deepEqual(issuesFor('python', { ...lesson([]), script: 'x' }), ['']);
-  assert.deepEqual(issuesFor('python', lesson([{ ...text('Hello'), onclick: 'x' }])), ['sections.0']);
-  assert.deepEqual(issuesFor('python', lesson([{ type: 'images', heading: '', intro: '', images: [{ src: '/images/a.png', alt: '', caption: '' }] }])), ['sections.0.images.0.alt']);
-  assert.deepEqual(issuesFor('python', lesson([{ type: 'list', heading: 'Steps', intro: '', numbered: true, items: [] }])), ['sections.0.items']);
-  assert.deepEqual(issuesFor('python', lesson([text('x\u0000y')])), ['sections.0.body.text']);
-  assert.deepEqual(issuesFor('python', lesson([text('x'.repeat(20001))])), ['sections.0.body.text']);
-  assert.deepEqual(issuesFor('python', lesson(Array.from({ length: 81 }, () => text('x')))), ['sections']);
-  assert.deepEqual(issuesFor('python', lesson(Array.from({ length: 12 }, () => ({ type: 'code', heading: '', intro: '', language: '', code: 'x'.repeat(19000) })))), ['']);
-  assert.deepEqual(issuesFor('python', lesson('not a list')), ['sections']);
-  assert.deepEqual(issuesFor('python', lesson([{ type: 'text', heading: '', body: { text: 'x' }, highlight: false }])), ['sections.0.body'], 'a malformed section is a field problem, not a crash');
-  assert.deepEqual(issuesFor('python', lesson([], { title: 'Python\ud800' })), ['title'], 'lone surrogates cannot be stored as PostgreSQL JSON');
+  const valid = () => structuredClone(initialContent.researchers);
+  const changed = edit => { const value = valid(); edit(value); return value; };
+  assert.deepEqual(issuesFor('researchers', { ...valid(), script: 'x' }), ['']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.overview.onclick = 'x'; })), ['overview']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.overview.imageSrc = '/images/a.png'; value.overview.imageAlt = ''; })), ['overview.imageAlt']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.support.body = { text: 'x\u0000y', links: [] }; })), ['support.body.text']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.support.body = { text: 'x'.repeat(20001), links: [] }; })), ['support.body.text']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.overview.areas = Array.from({ length: 41 }, () => 'x'); })), ['overview.areas']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.timeline.entries = Array.from({ length: 12 }, () => ({ date: '', title: 'x', description: { text: 'x'.repeat(19000), links: [] } })); })), ['']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.overview.areas = 'not a list'; })), ['overview.areas']);
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.support.body = { text: 'x' }; })), ['support.body'], 'a malformed field is a field problem, not a crash');
+  assert.deepEqual(issuesFor('researchers', changed(value => { value.title = 'Research\ud800'; })), ['title'], 'lone surrogates cannot be stored as PostgreSQL JSON');
   for (const [url, purpose] of [['http://example.com', 'link'], ['//example.com', 'link'], ['/guides/../admin.html', 'link'], ['/guides/%2E%2E/x', 'link'], ['https://user:pass@example.com', 'link'], ['mailto:nobody', 'link'], ['data:text/html,x', 'link'], ['vbscript:x', 'link'], ['/x\\y', 'link'], ['faq.html', 'image'], ['/images/a.png', 'form'], [' https://example.com', 'link'], ['', 'image']]) {
     assert.ok(model.urlProblem(url, purpose), `${purpose} ${url}`);
   }
@@ -101,33 +93,29 @@ test('validation names the field for unsafe links, missing text and malformed co
 });
 
 test('readers render editor text, code and links as inert text with safe link attributes', () => {
-  const html = render(h(view.LessonView, { content: lesson([
-    text('<script>alert(1)</script>\n\nRead the NCBI guide or email us.', [{ phrase: 'NCBI guide', url: 'https://www.ncbi.nlm.nih.gov/' }, { phrase: 'email us', url: 'mailto:team@example.org' }], { heading: 'Start here', highlight: true }),
-    { type: 'code', heading: '', intro: 'Run this cell:', language: 'Python', code: '<img src=x onerror=alert(1)>\nprint("hi")' },
-    { type: 'list', heading: 'Steps', intro: '', numbered: true, items: ['One', 'Two'] },
-    { type: 'links', heading: '', intro: '', links: [{ label: 'FAQ', url: 'faq.html', description: 'Common questions' }] },
-  ]) }));
+  const html = render(h(view.RichTextView, { value: {
+    text: '<script>alert(1)</script>\n\nRead the NCBI guide or email us.',
+    links: [{ phrase: 'NCBI guide', url: 'https://www.ncbi.nlm.nih.gov/' }, { phrase: 'email us', url: 'mailto:team@example.org' }],
+  } }));
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(!html.includes('<script'));
-  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(html.includes('<a href="https://www.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">NCBI guide<span class="sr-only"> (opens in a new tab)</span></a>'));
   assert.ok(html.includes('<a href="mailto:team@example.org">email us</a>'));
-  assert.ok(html.includes('<span>Python</span>'));
-  assert.ok(html.includes('<div class="callout">'));
-  assert.ok(html.includes('<ol class="lesson-list">'));
-  // Sections without a heading continue the previous page section.
-  assert.equal(html.match(/<section class="section" id="lesson-section-\d+">/g)?.length, 2);
-  assert.ok(html.includes('<a href="#lesson-section-1">Start here</a>'));
-  assert.ok(html.includes('<a href="#lesson-section-2">Steps</a>'));
-  assert.equal(html.match(/<h1>/g).length, 1);
+  assert.equal(html.match(/<p>/g).length, 2, 'a blank line separates paragraphs');
+  const code = render(h(controls.CodeBlock, { text: '<img src=x onerror=alert(1)>\nprint("hi")', label: 'Python' }));
+  assert.ok(code.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(!code.includes('<img'));
+  assert.ok(code.includes('<span>Python</span>'));
   // Unsaved previews can contain unchecked links; the renderer drops anything unsafe.
-  const unsafe = render(h(view.LessonView, { content: lesson([
-    text('Click here now.', [{ phrase: 'Click here', url: 'javascript:alert(1)' }]),
-    { type: 'images', heading: '', intro: '', images: [{ src: 'data:image/svg+xml,<svg onload=alert(1)>', alt: 'x', caption: 'Unsafe image' }] },
-    { type: 'links', heading: '', intro: '', links: [{ label: 'Bad', url: '//evil.example', description: '' }] },
-  ]) }));
-  assert.ok(!/href="(?:javascript:|\/\/)/.test(unsafe) && !unsafe.includes('<img'));
-  assert.ok(unsafe.includes('<p>Click here now.</p>') && unsafe.includes('<figcaption>Unsafe image</figcaption>'));
+  const unsafeText = render(h(view.RichTextView, { value: { text: 'Click here now.', links: [{ phrase: 'Click here', url: 'javascript:alert(1)' }] } }));
+  assert.equal(unsafeText, '<p>Click here now.</p>');
+  assert.equal(render(h(view.SiteLink, { href: '//evil.example' }, 'Bad')), 'Bad');
+  const research = structuredClone(initialContent.researchers);
+  research.overview.imageSrc = 'data:image/svg+xml,<svg onload=alert(1)>';
+  research.overview.body.links.push({ phrase: research.overview.body.text.split(' ')[0], url: 'javascript:alert(1)' });
+  const unsafe = render(h(view.ResearchView, { content: research }));
+  assert.ok(!/href="(?:javascript:|\/\/)/.test(unsafe) && !unsafe.includes('<img') && !unsafe.includes('svg'));
+  assert.equal(unsafe.match(/<h1>/g).length, 1);
 });
 
 const pages = { public: 'researchers', member: 'events' };
@@ -180,8 +168,7 @@ async function call(handler, request) {
 test('active and retired pages enforce their separate reader and editor access', async () => {
   const { readdir } = await import('node:fs/promises');
   const routes = (await readdir(new URL('..', import.meta.url))).filter(name => name.endsWith('.html')).sort();
-  const retired = ['opensource', 'python', 'resources', 'rstudio'];
-  assert.deepEqual(model.pageKeys.filter(key => !retired.includes(key)).map(key => model.contentPages[key].route === '/' ? 'index.html' : model.contentPages[key].route).sort(), routes);
+  assert.deepEqual(model.pageKeys.map(key => model.contentPages[key].route === '/' ? 'index.html' : model.contentPages[key].route).sort(), routes);
   const anonymous = api().handler;
   const accepted = api({ actor: 'user_accepted' }).handler;
   const team = api({ actor: 'user_team' }).handler;
@@ -191,8 +178,17 @@ test('active and retired pages enforce their separate reader and editor access',
     assert.equal(editable.status, 200, page);
     assert.equal(editable.body.revision, 0, page);
     assert.equal((await call(accepted, get(page, 'edit'))).status, 403, page);
-    assert.equal((await call(anonymous, get(page))).status, retired.includes(page) ? 404 : memberRoutes.includes(page) || page === 'admin' ? 401 : 200, page);
-    assert.equal((await call(accepted, get(page))).status, retired.includes(page) ? 404 : page === 'admin' ? 403 : 200, page);
+    assert.equal((await call(anonymous, get(page))).status, memberRoutes.includes(page) || page === 'admin' ? 401 : 200, page);
+    assert.equal((await call(accepted, get(page))).status, page === 'admin' ? 403 : 200, page);
+  }
+  // Retired pages are no longer content pages: neither readers nor the Team can load or edit them.
+  for (const page of ['resources', 'python', 'rstudio', 'opensource', 'datascience', 'projects']) {
+    assert.equal(model.isPageKey(page), false, page);
+    for (const [handler, action] of [[anonymous, undefined], [accepted, undefined], [team, 'edit']]) {
+      const response = await call(handler, get(page, action));
+      assert.equal(response.status, 400, page);
+      assert.equal(response.body.state, 'unknown-page', page);
+    }
   }
 });
 
@@ -567,17 +563,17 @@ test('PostgreSQL schema keeps revisions atomic, versions append-only and instanc
     assert.equal((await store.read('researchers')).publishedSchemaVersion, 1);
     await assert.rejects(() => database.query('DELETE FROM ebs_content_pages'), /foreign key/);
     await assert.rejects(() => database.query("INSERT INTO ebs_content_pages (instance_id, page_key, schema_version, revision, draft, edited_by) VALUES ('ins_one', 'unknown', 1, 1, '{}', 'x')"), /check constraint/);
-    await assert.rejects(() => database.query("INSERT INTO ebs_content_pages (instance_id, page_key, schema_version, revision, draft, edited_by) VALUES ('other', 'python', 1, 1, '{}', 'x')"), /check constraint/);
-    await assert.rejects(() => database.query("INSERT INTO ebs_content_pages (instance_id, page_key, schema_version, revision, draft, edited_by, published) VALUES ('ins_one', 'python', 1, 1, '{}', 'x', '{}')"), /check constraint/, 'a publication needs its revision, time and publisher');
+    await assert.rejects(() => database.query("INSERT INTO ebs_content_pages (instance_id, page_key, schema_version, revision, draft, edited_by) VALUES ('other', 'faq', 1, 1, '{}', 'x')"), /check constraint/);
+    await assert.rejects(() => database.query("INSERT INTO ebs_content_pages (instance_id, page_key, schema_version, revision, draft, edited_by, published) VALUES ('ins_one', 'faq', 1, 1, '{}', 'x', '{}')"), /check constraint/, 'a publication needs its revision, time and publisher');
 
     // The API on real storage: Team edits, public reads, restoration and atomic history.
     const { handler } = api({ actor: 'user_team', store: createContentStore(query, 'ins_api') });
-    const save = await call(handler, post('python', 'save', { revision: 0, content: lesson([text('Install Python.')]) }));
+    const save = await call(handler, post('researchers', 'save', { revision: 0, content: { ...content, title: 'First title' } }));
     assert.equal(save.status, 200);
-    assert.equal((await call(handler, post('python', 'publish', { revision: 1 }))).status, 200);
-    const later = await call(handler, post('python', 'save', { revision: 2, content: lesson([text('Use Google Colab.')]) }));
-    assert.equal(later.body.live.sections[0].body.text, 'Install Python.');
-    assert.equal((await call(handler, post('python', 'restore', { revision: 3, version: 2 }))).body.draft.sections[0].body.text, 'Install Python.');
-    assert.equal((await call(handler, post('python', 'publish', { revision: 4 }))).body.state, 'no-changes');
+    assert.equal((await call(handler, post('researchers', 'publish', { revision: 1 }))).status, 200);
+    const later = await call(handler, post('researchers', 'save', { revision: 2, content: { ...content, title: 'Second title' } }));
+    assert.equal(later.body.live.title, 'First title');
+    assert.equal((await call(handler, post('researchers', 'restore', { revision: 3, version: 2 }))).body.draft.title, 'First title');
+    assert.equal((await call(handler, post('researchers', 'publish', { revision: 4 }))).body.state, 'no-changes');
   } finally { await database.close(); }
 });

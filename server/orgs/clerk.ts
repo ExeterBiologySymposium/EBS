@@ -1,5 +1,5 @@
 import type { createClerkClient } from '@clerk/backend';
-import { OrganizationProblem, type OrganizationGateway, type User } from './types.js';
+import { OrganizationProblem, POOL_SEAT_LIMIT, type OrganizationGateway, type User } from './types.js';
 
 type Client = ReturnType<typeof createClerkClient>;
 async function pages<T>(read: (offset: number) => Promise<{ data: T[]; totalCount: number }>): Promise<T[]> {
@@ -32,7 +32,11 @@ export function createClerkOrganizationGateway(client: Client, redirectUrl: stri
     },
     async organizations() { return (await pages(offset => client.organizations.getOrganizationList({ limit: 100, offset }))).map(organizationData); },
     async members(id) {
-      return (await pages(offset => client.organizations.getOrganizationMembershipList({ organizationId: id, limit: 100, offset }))).filter(member => member.publicUserData?.userId).map(member => ({ userId: member.publicUserData!.userId, name: [member.publicUserData!.firstName, member.publicUserData!.lastName].filter(Boolean).join(' '), identifier: member.publicUserData!.identifier, joinedAt: member.createdAt }));
+      const list = await pages(offset => client.organizations.getOrganizationMembershipList({ organizationId: id, limit: 100, offset }));
+      // Members without public profile data cannot be shown; seat counts come from seatUsage instead.
+      return list.flatMap(({ publicUserData: user, createdAt }) => user?.userId
+        ? [{ userId: user.userId, name: [user.firstName, user.lastName].filter(Boolean).join(' '), identifier: user.identifier, joinedAt: createdAt }]
+        : []);
     },
     async invitations(id) {
       return (await pages(offset => client.organizations.getOrganizationInvitationList({ organizationId: id, status: ['pending'], limit: 100, offset }))).map(invite => ({ id: invite.id, email: invite.emailAddress, createdAt: invite.createdAt, expiresAt: invite.expiresAt, metadata: (invite.privateMetadata || {}) as Record<string, unknown> }));
@@ -46,7 +50,7 @@ export function createClerkOrganizationGateway(client: Client, redirectUrl: stri
     },
     async userMemberships(id) { return (await pages(offset => client.users.getOrganizationMembershipList({ userId: id, limit: 100, offset }))).map(member => member.organization.id); },
     async createOrganization(kind, ordinal, privateMetadata) {
-      return (await client.organizations.createOrganization({ name: `EBS ${kind === 'pending' ? 'Pending' : 'Accepted'} ${String(ordinal).padStart(3, '0')}`, maxAllowedMemberships: 20, privateMetadata })).id;
+      return (await client.organizations.createOrganization({ name: `EBS ${kind === 'pending' ? 'Pending' : 'Accepted'} ${String(ordinal).padStart(3, '0')}`, maxAllowedMemberships: POOL_SEAT_LIMIT, privateMetadata })).id;
     },
     async addMember(organizationId, userId) { await client.organizations.createOrganizationMembership({ organizationId, userId, role: 'org:member' }); },
     async removeMember(organizationId, userId) { await client.organizations.deleteOrganizationMembership({ organizationId, userId }); },

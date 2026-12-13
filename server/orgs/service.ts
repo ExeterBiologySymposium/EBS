@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { OrganizationProblem, type Destination, type OrganizationGateway, type OrganizationStore, type Pool, type PoolConfiguration, type Operation, type Result, type Page } from './types.js';
+import { logUnexpected } from '../http.js';
+import {
+  ORGANIZATION_CEILING, OrganizationProblem, PAGE_SIZE, POOL_SEAT_LIMIT, PROVIDER_BATCH,
+  type Destination, type Organization, type OrganizationGateway, type OrganizationStore, type Pool, type PoolConfiguration, type Operation, type Result, type Page,
+} from './types.js';
 
 const normalize = (email: string) => email.trim().toLowerCase();
 const errorStatus = (error: unknown) => Number((error as { status?: number })?.status || 0);
@@ -7,14 +11,22 @@ function quota(error: unknown): boolean {
   const value = error as { code?: string; errors?: { code?: string }[] };
   return [value?.code, ...value?.errors?.map(item => item.code) || []].includes('organization_membership_quota_exceeded');
 }
+/** Maps a definitive provider error. Anything but rate limiting is unexpected, so it is logged before becoming a 503. */
 function providerProblem(error: unknown): OrganizationProblem {
-  return new OrganizationProblem(errorStatus(error) === 429 ? 'rate-limited' : 'unavailable', errorStatus(error) === 429 ? 429 : 503);
+  if (errorStatus(error) === 429) return new OrganizationProblem('rate-limited', 429);
+  logUnexpected('team-admin.provider', error);
+  return new OrganizationProblem('unavailable', 503);
 }
 async function parallel<T, U>(values: T[], action: (value: T) => Promise<U>): Promise<U[]> {
   const result: U[] = [];
-  for (let i = 0; i < values.length; i += 4) result.push(...await Promise.all(values.slice(i, i + 4).map(action)));
+  for (let i = 0; i < values.length; i += PROVIDER_BATCH) result.push(...await Promise.all(values.slice(i, i + PROVIDER_BATCH).map(action)));
   return result;
 }
+/** A pool whose organization creation has not been confirmed yet. */
+const unresolved = (row: Pool) => row.state === 'creating' || row.state === 'needs-review';
+/** Unconfirmed pools whose organization may still appear: each holds a place under the ceiling. */
+const reservations = (rows: Pool[], organizations: Organization[]) =>
+  rows.filter(row => unresolved(row) && !organizations.some(org => org.metadata.ebsOperationId === row.operationId)).length;
 function paginate<T>(data: T[], context: string, cursor?: string | null): Page<T> {
   let offset = 0;
   if (cursor) {
@@ -25,15 +37,25 @@ function paginate<T>(data: T[], context: string, cursor?: string | null): Page<T
       offset = decoded.offset;
     } catch { throw new OrganizationProblem('invalid-request', 400); }
   }
-  if (offset >= data.length) offset = Math.max(0, Math.floor((data.length - 1) / 25) * 25);
+  if (offset >= data.length) offset = Math.max(0, Math.floor((data.length - 1) / PAGE_SIZE) * PAGE_SIZE);
   const encode = (value: number) => Buffer.from(JSON.stringify({ context, offset: value })).toString('base64url');
-  return { data: data.slice(offset, offset + 25), totalCount: data.length, offset, nextCursor: offset + 25 < data.length ? encode(offset + 25) : null, previousCursor: offset ? encode(Math.max(0, offset - 25)) : null };
+  return {
+    data: data.slice(offset, offset + PAGE_SIZE), totalCount: data.length, offset,
+    nextCursor: offset + PAGE_SIZE < data.length ? encode(offset + PAGE_SIZE) : null,
+    previousCursor: offset ? encode(Math.max(0, offset - PAGE_SIZE)) : null,
+  };
 }
 
 export function createOrganizationService({ store, gateway, config }: { store: OrganizationStore; gateway: OrganizationGateway; config: PoolConfiguration }) {
-  async function production() {
-    const instance = await gateway.instance();
-    if (instance.environmentType !== 'production' || instance.id !== config.instanceId || new Set([config.teamId, config.pendingId, config.acceptedId]).size !== 3) throw new OrganizationProblem('configuration');
+  // The Clerk instance cannot change while this service exists, so one successful check is reused.
+  // A failure is forgotten so the next request checks again.
+  let verified: Promise<void> | undefined;
+  function production(): Promise<void> {
+    verified ??= (async () => {
+      const instance = await gateway.instance();
+      if (instance.environmentType !== 'production' || instance.id !== config.instanceId || new Set([config.teamId, config.pendingId, config.acceptedId]).size !== 3) throw new OrganizationProblem('configuration');
+    })().catch(error => { verified = undefined; throw error; });
+    return verified;
   }
   async function pools() {
     const rows = await store.list();
@@ -56,7 +78,7 @@ export function createOrganizationService({ store, gateway, config }: { store: O
   }
   async function occupancy(row: Pool) {
     const usage = await gateway.seatUsage(row.organizationId!);
-    const limit = usage.limit === 0 ? 20 : Math.min(20, usage.limit);
+    const limit = usage.limit === 0 ? POOL_SEAT_LIMIT : Math.min(POOL_SEAT_LIMIT, usage.limit);
     return usage.members + usage.invitations < limit;
   }
   async function allInvitations() {
@@ -67,12 +89,12 @@ export function createOrganizationService({ store, gateway, config }: { store: O
     return parallel(rows, async row => ({ row, members: await gateway.members(row.organizationId!) }));
   }
   async function recoverPools(token: string) {
-    const unresolved = (await pools()).filter(row => row.state === 'creating' || row.state === 'needs-review');
-    if (!unresolved.length) return;
+    const pending = (await pools()).filter(unresolved);
+    if (!pending.length) return;
     const organizations = await gateway.organizations();
-    for (const row of unresolved) {
+    for (const row of pending) {
       const matches = organizations.filter(org => org.metadata.ebsOperationId === row.operationId && org.metadata.ebsInstanceId === config.instanceId && org.metadata.ebsDestination === row.kind);
-      if (matches.length === 1 && matches[0].limit === 20 && matches[0].id !== config.teamId) await store.savePool({ ...row, state: 'ready', organizationId: matches[0].id }, token);
+      if (matches.length === 1 && matches[0].limit === POOL_SEAT_LIMIT && matches[0].id !== config.teamId) await store.savePool({ ...row, state: 'ready', organizationId: matches[0].id }, token);
     }
   }
   async function destination(kind: Destination, excluded: Set<string>, token: string) {
@@ -82,10 +104,9 @@ export function createOrganizationService({ store, gateway, config }: { store: O
       if (!excluded.has(row.organizationId!) && await occupancy(row)) return row.organizationId!;
     }
     if (!config.rollover) throw new OrganizationProblem('capacity', 409);
-    if (rows.some(row => row.kind === kind && ['creating', 'needs-review'].includes(row.state))) throw new OrganizationProblem('needs-review', 202);
+    if (rows.some(row => row.kind === kind && unresolved(row))) throw new OrganizationProblem('needs-review', 202);
     const organizations = await gateway.organizations();
-    const reservations = rows.filter(row => ['creating', 'needs-review'].includes(row.state) && !organizations.some(org => org.metadata.ebsOperationId === row.operationId)).length;
-    if (organizations.length + reservations >= 100) throw new OrganizationProblem('capacity', 409);
+    if (organizations.length + reservations(rows, organizations) >= ORGANIZATION_CEILING) throw new OrganizationProblem('capacity', 409);
     const row: Pool = { kind, ordinal: Math.max(...rows.filter(row => row.kind === kind).map(row => row.ordinal)) + 1, operationId: randomUUID(), organizationId: null, state: 'creating' };
     await store.savePool(row, token);
     await store.fence(token);
@@ -203,11 +224,11 @@ export function createOrganizationService({ store, gateway, config }: { store: O
     async availability() {
       const rows = await pools();
       const organizations = await gateway.organizations();
-      const reservations = rows.filter(row => ['creating', 'needs-review'].includes(row.state) && !organizations.some(org => org.metadata.ebsOperationId === row.operationId)).length;
+      const canCreate = config.rollover && organizations.length + reservations(rows, organizations) < ORGANIZATION_CEILING;
       const result = {} as Record<Destination, 'space-available' | 'will-create' | 'capacity-reached' | 'needs-review'>;
       for (const kind of ['pending', 'accepted'] as const) {
         const open = (await parallel(rows.filter(row => row.state === 'ready' && row.kind === kind), occupancy)).some(Boolean);
-        result[kind] = open ? 'space-available' : rows.some(row => row.kind === kind && ['creating', 'needs-review'].includes(row.state)) ? 'needs-review' : config.rollover && organizations.length + reservations < 100 ? 'will-create' : 'capacity-reached';
+        result[kind] = open ? 'space-available' : rows.some(row => row.kind === kind && unresolved(row)) ? 'needs-review' : canCreate ? 'will-create' : 'capacity-reached';
       }
       return result;
     },

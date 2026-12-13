@@ -11,3 +11,4 @@ dist/
 
 .vite-cache/
 .vite-qa/
+.DS_Store

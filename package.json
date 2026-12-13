@@ -5,16 +5,20 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build && node scripts/prerender.mjs",
+    "build": "npm run typecheck && node scripts/update-seo.mjs --check && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "check": "npm run typecheck",
+    "check": "npm run typecheck && npm test && node scripts/update-seo.mjs --check",
     "seo:update": "node scripts/update-seo.mjs",
-    "authorize:drive": "node --env-file=.env.google-drive.local scripts/authorize-google-drive.mjs",
     "test:org-admin": "node --test scripts/org-rollover.test.mjs scripts/org-api.test.mjs scripts/org-store.test.mjs scripts/research-document-import.test.mjs && node scripts/org-ui.test.mjs",
     "orgs:bootstrap": "node scripts/org-bootstrap.mjs",
     "test:content": "node --test scripts/content.test.mjs",
-    "test:cohorts": "node --test scripts/cohorts.test.mjs",
-    "test:datasets": "node --test scripts/datasets.test.mjs"
+    "test:datasets": "node --test scripts/datasets.test.mjs",
+    "test:server": "node --test \"__tests__/*.test.ts\" \"server/**/__tests__/*.test.ts\" \"src/**/__tests__/*.test.ts\"",
+    "test:api": "node --test api/*.test.ts",
+    "test:tsx": "node --test scripts/tsx-tests.test.mjs",
+    "test": "npm run test:org-admin && npm run test:content && npm run test:datasets && npm run test:server && npm run test:api && npm run test:tsx && npm run test:seo && npm run test:ux",
+    "test:seo": "node --test scripts/update-seo.test.mjs",
+    "test:ux": "node --test scripts/website-ux.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -31,24 +35,24 @@
     "@clerk/backend": "^3.25.0",
     "@clerk/react": "^6.17.8",
     "@neondatabase/serverless": "^1.2.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.10.1",
     "@vercel/speed-insights": "^2.0.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "google-auth-library": "^11.3.2",
     "lucide-react": "^1.41.0",
     "motion": "^13.2.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.4.1",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.2"
-  },
-  "devDependencies": {
-    "@types/node": "^26.4.1"
   },
   "type": "module"
 }

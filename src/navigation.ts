@@ -1,14 +1,34 @@
 import { memberPages } from './access-policy';
+import { pageComponents } from './page-routes';
 
-const pages = new Set(['admin.html', 'accept-invitation.html', 'account.html', 'contact.html', 'terms.html', 'privacy.html', 'index.html', 'about.html', 'faq.html', 'judges.html', 'register.html', 'researchers.html', 'schedule.html', 'schools.html', 'student-signup.html', 'team.html', ...memberPages]);
+// Built on first use: page modules can import this file indirectly, so reading pageComponents at load
+// time could run before page-routes has finished evaluating.
+let pages: Set<string> | undefined;
 export function pageForUrl(url: URL): string | null {
+  pages ??= new Set(['index.html', ...Object.keys(pageComponents), ...memberPages]);
   const page = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   return pages.has(page) ? page : null;
 }
-export function eligibleLink(event: Pick<MouseEvent, 'button'|'defaultPrevented'|'metaKey'|'ctrlKey'|'shiftKey'|'altKey'>, link: Pick<HTMLAnchorElement, 'href'|'target'|'hasAttribute'>, current: URL): boolean {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self')) return false;
+type ClickEvent = Pick<MouseEvent, 'button'|'defaultPrevented'|'metaKey'|'ctrlKey'|'shiftKey'|'altKey'>;
+type ClickedLink = Pick<HTMLAnchorElement, 'href'|'target'|'hasAttribute'>;
+/** An unmodified primary click on a link that opens in this tab and is not a download. */
+export function plainClick(event: ClickEvent, link: Pick<ClickedLink, 'target'|'hasAttribute'>): boolean {
+  return !(event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self'));
+}
+export function eligibleLink(event: ClickEvent, link: ClickedLink, current: URL): boolean {
+  if (!plainClick(event, link)) return false;
   const url = new URL(link.href, current);
   return url.origin === current.origin && pageForUrl(url) !== null && !(url.pathname === current.pathname && url.search === current.search && url.hash);
+}
+/** Debounces scroll-position writes: Safari throws after about 100 history.replaceState calls in a short time. */
+export function scrollMemory(write: () => void, delay: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => { clearTimeout(timer); timer = undefined; };
+  return {
+    schedule() { cancel(); timer = setTimeout(() => { timer = undefined; write(); }, delay); },
+    flush() { cancel(); write(); },
+    cancel,
+  };
 }
 export type Navigation = { page: string; url: URL; scroll: [number, number] | null };
 const metadata = 'meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"],link[rel="canonical"],script[type="application/ld+json"]';
@@ -21,14 +41,11 @@ export function installNavigation(commit: (navigation: Navigation) => void): () 
   history.scrollRestoration = 'manual';
   const rememberScroll = () => history.replaceState({ ...history.state, ebsScroll: [scrollX, scrollY] }, '', location.href);
   rememberScroll();
-  let scrollFrame = 0;
-  const trackScroll = () => {
-    if (scrollFrame) return;
-    scrollFrame = requestAnimationFrame(() => {
-      scrollFrame = 0;
-      if (location.pathname === current.pathname && location.search === current.search) rememberScroll();
-    });
-  };
+  const scrollWrites = scrollMemory(() => {
+    if (location.pathname === current.pathname && location.search === current.search) rememberScroll();
+  }, 200);
+  const trackScroll = () => scrollWrites.schedule();
+  const pagehide = () => scrollWrites.flush();
   async function navigate(target: URL, pop: boolean) {
     if (pop && !window.dispatchEvent(new Event('ebs:before-pop-navigation', { cancelable: true }))) { history.pushState({ ebsScroll: [scrollX, scrollY] }, '', current); return; }
     const requestRevision = ++revision;
@@ -49,7 +66,7 @@ export function installNavigation(commit: (navigation: Navigation) => void): () 
       if (doc.body.dataset.reactPage !== page || !doc.querySelector('#root')) throw new Error('Invalid destination document');
       if (requestRevision !== revision) return;
       if (pop) history.replaceState({ ...history.state, ebsScroll: scroll }, '', url);
-      else { rememberScroll(); history.pushState({ ebsScroll: null }, '', url); }
+      else { scrollWrites.flush(); history.pushState({ ebsScroll: null }, '', url); }
       document.title = doc.title;
       document.head.querySelectorAll(metadata).forEach(node => node.remove());
       doc.head.querySelectorAll(metadata).forEach(node => document.head.appendChild(document.importNode(node, true)));
@@ -64,17 +81,20 @@ export function installNavigation(commit: (navigation: Navigation) => void): () 
   }
   const click = (event: MouseEvent) => {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    if (!link || !plainClick(event, link)) return;
     const target = new URL(link.href, location.href);
     if (target.origin === location.origin && target.pathname === current.pathname && target.search === current.search && target.hash) {
       // Native anchors must supersede any pending page transition, too.
-      revision++; pending?.abort(); rememberScroll(); return;
+      revision++; pending?.abort(); scrollWrites.flush(); return;
     }
     if (!eligibleLink(event, link, new URL(location.href))) return;
     event.preventDefault();
     void navigate(target, false);
   };
   const pop = () => {
+    // History has already moved, so a pending write would land on the new entry. The cost: scrolling
+    // in the last 200ms before Back is not saved on the entry being left (the debounce trade-off).
+    scrollWrites.cancel();
     const target = new URL(location.href);
     if (target.pathname === current.pathname && target.search === current.search) {
       revision++; pending?.abort(); current = target;
@@ -84,5 +104,11 @@ export function installNavigation(commit: (navigation: Navigation) => void): () 
   document.addEventListener('click', click);
   window.addEventListener('popstate', pop);
   window.addEventListener('scroll', trackScroll, { passive: true });
-  return () => { revision++; pending?.abort(); document.removeEventListener('click', click); window.removeEventListener('popstate', pop); window.removeEventListener('scroll', trackScroll); cancelAnimationFrame(scrollFrame); history.scrollRestoration = previousRestoration; };
+  window.addEventListener('pagehide', pagehide);
+  return () => {
+    revision++; pending?.abort(); scrollWrites.cancel();
+    document.removeEventListener('click', click); window.removeEventListener('popstate', pop);
+    window.removeEventListener('scroll', trackScroll); window.removeEventListener('pagehide', pagehide);
+    history.scrollRestoration = previousRestoration;
+  };
 }

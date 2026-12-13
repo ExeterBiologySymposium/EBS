@@ -75,7 +75,7 @@ export default function PageContent() {
   <section className="section" id="contact"><div className="shell">
     <div className="section-header"><h2>{editorial.stillHaveQuestion.stillHaveQuestion}</h2><p>{editorial.stillHaveQuestion.sendMessageBelowOrVisitOur + " "}<a href={safeCopyUrl(editorial.stillHaveQuestion.hrefContactPage)}>{editorial.stillHaveQuestion.contactPage}</a>.</p></div>
     <div className="reading"><div className="contact-form-wrap">
-      <ContactForm action="https://api.web3forms.com/submit" accessKey="2f40a3e9-3780-44bd-94c6-0762a55f64fb" />
+      <ContactForm />
     </div></div>
   </div></section>
 </div>; }

@@ -17,7 +17,16 @@ export function CodeBlock({ text, label = 'Code example' }: { text: string; labe
       setMessage('Code selected. Press ⌘C or Ctrl+C.');
     }
   }
-  return <div className="code-block"><div className="code-toolbar"><span>{label}</span><button type="button" onClick={copy}>{message === 'Copied' ? <Check size={15} /> : <Copy size={15} />}<span aria-live="polite">{message}</span></button></div><pre ref={pre} tabIndex={0}><code>{text}</code></pre></div>;
+  return <div className="code-block">
+    <div className="code-toolbar">
+      <span>{label}</span>
+      <button type="button" onClick={copy}>
+        {message === 'Copied' ? <Check size={15} /> : <Copy size={15} />}
+        <span aria-live="polite">{message}</span>
+      </button>
+    </div>
+    <pre ref={pre} tabIndex={0}><code>{text}</code></pre>
+  </div>;
 }
 
 type HCaptchaApi = {
@@ -55,12 +64,31 @@ function loadCaptcha(): Promise<HCaptchaApi> {
   return captchaLoad;
 }
 
-export function ContactForm(props: { action: string; accessKey: string }) {
+// Both keys are public by design: they ship in the page and only identify this site to each service.
+const web3formsEndpoint = 'https://api.web3forms.com/submit';
+export const web3formsAccessKey = '2f40a3e9-3780-44bd-94c6-0762a55f64fb';
+/** Web3Forms' documented public site key for its free hCaptcha integration. */
+export const hcaptchaSiteKey = '50b2fe65-b00b-4b9e-ad62-3ba471098be2';
+
+export function ContactForm() {
   const preview = usePageCopyState()?.preview;
-  return preview ? <button className="button" type="button" disabled>Send message</button> : <RegistrationAudience audience="I have a question or need help"><LiveContactForm {...props} /></RegistrationAudience>;
+  if (preview) return <button className="button" type="button" disabled>Send message</button>;
+  return <RegistrationAudience audience="I have a question or need help">
+    <LiveContactForm action={web3formsEndpoint} accessKey={web3formsAccessKey} />
+  </RegistrationAudience>;
 }
+
+type ContactState = 'idle'|'sending'|'sent'|'failed'|'captcha';
+const contactStatusText: Record<ContactState, string> = {
+  idle: '',
+  sending: '',
+  sent: 'Message sent. Thank you for contacting EBS.',
+  failed: 'We could not send your message. Your text is still here; retry or email us.',
+  captcha: 'Please complete the CAPTCHA before sending your message.',
+};
+const contactRoles = ['Student','Teacher / Educator','Researcher / Professional','Potential Judge','Parent / Guardian','Other'];
 function LiveContactForm({ action, accessKey }: { action: string; accessKey: string }) {
-  const [state, setState] = useState<'idle'|'sending'|'sent'|'failed'|'captcha'>('idle');
+  const [state, setState] = useState<ContactState>('idle');
   const [captchaError, setCaptchaError] = useState(false);
   const captcha = useRef<HTMLDivElement>(null);
   const captchaToken = useRef('');
@@ -72,8 +100,7 @@ function LiveContactForm({ action, accessKey }: { action: string; accessKey: str
     loadCaptcha().then(api => {
       if (disposed || !captcha.current) return;
       const id = api.render(captcha.current, {
-        // Web3Forms' documented public site key for its free hCaptcha integration.
-        sitekey: '50b2fe65-b00b-4b9e-ad62-3ba471098be2',
+        sitekey: hcaptchaSiteKey,
         callback: (token: string) => {
           if (disposed) return;
           captchaToken.current = token;
@@ -114,13 +141,28 @@ function LiveContactForm({ action, accessKey }: { action: string; accessKey: str
     }
     finally { clearTimeout(timer); request.current = null; }
   }
-  return <><form id="contact-form" action={action} method="POST" onSubmit={submit} aria-busy={state==='sending'} hidden={state==='sent'}>
-    <input type="hidden" name="access_key" value={accessKey} />
-    <div className="form-row"><label htmlFor="c-name">Your name<input id="c-name" name="name" autoComplete="name" required /></label><label htmlFor="c-email">Email<input id="c-email" name="email" type="email" autoComplete="email" required /></label></div>
-    <label htmlFor="c-role">I am a…<select id="c-role" name="role" defaultValue=""><option value="">Select (optional)</option>{['Student','Teacher / Educator','Researcher / Professional','Potential Judge','Parent / Guardian','Other'].map(role=><option key={role}>{role}</option>)}</select></label>
-    <label htmlFor="c-subject">Subject<input id="c-subject" name="subject" required /></label>
-    <label htmlFor="c-message">Message<textarea id="c-message" name="message" rows={5} required /></label>
-    <div ref={captcha} className="h-captcha" data-sitekey="50b2fe65-b00b-4b9e-ad62-3ba471098be2" />
-    <button className="button" type="submit" disabled={state==='sending'}>{state==='sending'?'Sending…':'Send message'}<ArrowDownRight size={18}/></button>
-  </form><p id="contact-status" role="status">{captchaError?'The CAPTCHA could not load. Refresh the page or email us instead.':state==='sent'?'Message sent. Thank you for contacting EBS.':state==='failed'?'We could not send your message. Your text is still here; retry or email us.':state==='captcha'?'Please complete the CAPTCHA before sending your message.':''}</p><div id="form-success-msg" hidden={state!=='sent'} tabIndex={-1}><h3>Message sent</h3><p>Your message has been sent to the EBS organizing team.</p></div><p className="contact-email">Prefer email? <a href="mailto:exeterbiosymposium@gmail.com">exeterbiosymposium@gmail.com</a></p></>;
+  return <>
+    <form id="contact-form" action={action} method="POST" onSubmit={submit} aria-busy={state==='sending'} hidden={state==='sent'}>
+      <input type="hidden" name="access_key" value={accessKey} />
+      <div className="form-row">
+        <label htmlFor="c-name">Your name<input id="c-name" name="name" autoComplete="name" required /></label>
+        <label htmlFor="c-email">Email<input id="c-email" name="email" type="email" autoComplete="email" required /></label>
+      </div>
+      <label htmlFor="c-role">I am a…<select id="c-role" name="role" defaultValue="">
+        <option value="">Select (optional)</option>
+        {contactRoles.map(role=><option key={role}>{role}</option>)}
+      </select></label>
+      <label htmlFor="c-subject">Subject<input id="c-subject" name="subject" required /></label>
+      <label htmlFor="c-message">Message<textarea id="c-message" name="message" rows={5} required /></label>
+      {/* render=explicit: the widget is drawn by api.render() above, so no data-sitekey attribute is read. */}
+      <div ref={captcha} className="h-captcha" />
+      <button className="button" type="submit" disabled={state==='sending'}>{state==='sending'?'Sending…':'Send message'}<ArrowDownRight size={18}/></button>
+    </form>
+    <p id="contact-status" role="status">{captchaError ? 'The CAPTCHA could not load. Refresh the page or email us instead.' : contactStatusText[state]}</p>
+    <div id="form-success-msg" hidden={state!=='sent'} tabIndex={-1}>
+      <h3>Message sent</h3>
+      <p>Your message has been sent to the EBS organizing team.</p>
+    </div>
+    <p className="contact-email">Prefer email? <a href="mailto:exeterbiosymposium@gmail.com">exeterbiosymposium@gmail.com</a></p>
+  </>;
 }

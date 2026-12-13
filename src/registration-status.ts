@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
+import { studentRegistrationDeadline } from './schedule-details.js';
 
-export const individualRegistrationDeadline = Date.parse('2026-12-12T05:00:00Z');
+export const individualRegistrationDeadline = Date.parse(studentRegistrationDeadline.closesAt);
 
 export function individualRegistrationStatus(now: number) {
   return now < individualRegistrationDeadline ? 'open' : 'closed';

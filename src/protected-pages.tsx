@@ -22,5 +22,5 @@ export function ProtectedPage({ page }: { page: string }) {
   const Content = pages[page as keyof typeof pages];
   const key = page.replace(/\.html$/, '') as EditorialPage;
   const body = <><nav className="shell member-page-nav" aria-label="Member portal"><a href="account.html">← Account</a></nav><Suspense fallback={<section className="page-heading" role="status">Loading member content…</section>}><Content /></Suspense></>;
-  return Object.hasOwn(editorialPages, key) ? <EditorialPageCopy page={key}>{body}</EditorialPageCopy> : body;
+  return Object.hasOwn(editorialPages, key) ? <EditorialPageCopy key={key} page={key}>{body}</EditorialPageCopy> : body;
 }

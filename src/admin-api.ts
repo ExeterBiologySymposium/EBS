@@ -1,3 +1,5 @@
+import { withTimeout } from './abort';
+
 const messages: Record<string, string> = {
   capacity: 'Capacity reached. No open list is available within the organization limit. Contact the EBS account owner.',
   configuration: 'Administration setup is incomplete. Contact the EBS account owner.',
@@ -16,11 +18,16 @@ export class AdminRequestError extends Error {
 }
 export async function adminRequest<T>(query: string, options: { signal?: AbortSignal; body?: object } = {}): Promise<T> {
   const response = await fetch('/api/team-admin' + (query ? '?' + query : ''), {
-    credentials: 'same-origin', cache: 'no-store', signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(55000)]) : AbortSignal.timeout(55000),
+    credentials: 'same-origin', cache: 'no-store', signal: withTimeout(options.signal, 55000),
     ...(options.body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options.body) } : {}),
   });
-  const value = await response.json();
-  if (!response.ok || response.status === 202) throw new AdminRequestError(response.status, value.state);
+  // A gateway error page is not JSON; report it as the server being unavailable, not as a connection problem.
+  let value: unknown = null;
+  try { value = await response.json(); } catch { /* handled below */ }
+  const state = value && typeof value === 'object' && typeof (value as { state?: unknown }).state === 'string' ? (value as { state: string }).state : 'unavailable';
+  // 202 means the update is still processing, so the caller must treat it as not done yet.
+  if (!response.ok || response.status === 202) throw new AdminRequestError(response.status, state);
+  if (!value || typeof value !== 'object') throw new AdminRequestError(response.status, 'unavailable');
   return value as T;
 }
 export function lostTeamAccess(error: unknown): boolean { return error instanceof AdminRequestError && [401, 403].includes(error.status); }

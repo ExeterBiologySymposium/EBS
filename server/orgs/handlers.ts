@@ -1,31 +1,17 @@
-import { privateHeaders } from '../access.js';
+import { isJsonRequest, isSameOrigin, logUnexpected, privateJson, readJsonBody } from '../http.js';
 import { OrganizationProblem, type Destination } from './types.js';
 import type { OrganizationService } from './service.js';
 import { validFolderLink } from '../../src/folder-link.js';
 
 export function adminResponse(status: number, value: object) {
-  return Response.json(value, { status, headers: { ...privateHeaders, 'X-Content-Type-Options': 'nosniff', ...(status === 202 || status === 429 ? { 'Retry-After': '5' } : {}) } });
+  return privateJson(status, value, {
+    ...(status === 202 || status === 429 ? { 'Retry-After': '5' } : {}),
+    ...(status === 405 ? { Allow: 'GET, POST' } : {}),
+  });
 }
-export async function readBody(request: Request): Promise<Record<string, unknown>> {
-  if (Number(request.headers.get('content-length')) > 4096) throw new OrganizationProblem('invalid-request', 413);
-  const reader = request.body?.getReader(); if (!reader) throw new OrganizationProblem('invalid-request', 400);
-  const decoder = new TextDecoder(); let text = '', size = 0;
-  try {
-    for (;;) {
-      const next = await reader.read(); if (next.done) break;
-      size += next.value.byteLength;
-      if (size > 4096) { await reader.cancel(); throw new OrganizationProblem('invalid-request', 413); }
-      text += decoder.decode(next.value, { stream: true });
-    }
-    text += decoder.decode();
-  } finally { reader.releaseLock(); }
-  let body: unknown;
-  try { body = JSON.parse(text); } catch { throw new OrganizationProblem('invalid-request', 400); }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new OrganizationProblem('invalid-request', 400);
-  return body as Record<string, unknown>;
-}
-export const exact = (body: object, fields: string) => Object.keys(body).sort().join(',') === fields;
-export const emailValue = (email: unknown): email is string => typeof email === 'string' && email.trim().length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.trim());
+const readBody = (request: Request) => readJsonBody(request, 4096, status => new OrganizationProblem('invalid-request', status));
+const exact = (body: object, fields: string) => Object.keys(body).sort().join(',') === fields;
+const emailValue = (email: unknown): email is string => typeof email === 'string' && email.trim().length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.trim());
 const userValue = (id: unknown): id is string => typeof id === 'string' && /^user_[a-zA-Z0-9]{1,128}$/.test(id);
 const destinationValue = (value: unknown): value is Destination => value === 'pending' || value === 'accepted';
 export function createAdminHandlers({ authenticate, service, teamId, folderLinks }: {
@@ -40,8 +26,8 @@ export function createAdminHandlers({ authenticate, service, teamId, folderLinks
   return { async fetch(request: Request): Promise<Response> {
     if (!['GET', 'POST'].includes(request.method)) return adminResponse(405, { state: 'method-not-allowed' });
     if (request.method === 'POST') {
-      if (request.headers.get('origin') !== new URL(request.url).origin) return adminResponse(403, { state: 'forbidden' });
-      if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return adminResponse(415, { state: 'invalid-request' });
+      if (!isSameOrigin(request)) return adminResponse(403, { state: 'forbidden' });
+      if (!isJsonRequest(request)) return adminResponse(415, { state: 'invalid-request' });
     }
     try {
       const actor = await authenticate(request);
@@ -63,7 +49,9 @@ export function createAdminHandlers({ authenticate, service, teamId, folderLinks
           case 'members': {
             const group = query.get('group');
             if (destinationValue(group)) return adminResponse(200, await service.listMembers(group, query.get('cursor')));
+            break; // Any other group is an invalid request, never another action.
           }
+          default: break;
         }
         throw new OrganizationProblem('invalid-request', 400);
       }
@@ -86,7 +74,9 @@ export function createAdminHandlers({ authenticate, service, teamId, folderLinks
       }
       throw new OrganizationProblem('invalid-request', 400);
     } catch (error) {
-      return error instanceof OrganizationProblem ? adminResponse(error.status, { state: error.state }) : adminResponse(503, { state: 'unavailable' });
+      if (error instanceof OrganizationProblem) return adminResponse(error.status, { state: error.state });
+      logUnexpected('team-admin', error);
+      return adminResponse(503, { state: 'unavailable' });
     }
   } };
 }

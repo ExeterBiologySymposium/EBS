@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
 import { siteNavigation, registrationDestination, showStudentRegistration } from '../src/site-navigation.ts';
 import { readSubmission, saveSubmission } from '../src/application-progress-store.ts';
 
@@ -31,4 +35,23 @@ test('application self-check persists, reverses, and is scoped to this account a
   saveSubmission(storage, 'student-a', false);
   assert.equal(readSubmission(storage, 'student-a'), false);
   assert.equal(values.size, 0);
+});
+
+test('retired pages are absent from navigation, search, the sitemap and site links', async () => {
+  const vite = await createServer({ configLoader: 'runner', cacheDir: '.vite-cache', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' });
+  let site, navigation;
+  try {
+    site = await vite.ssrLoadModule('/src/site.tsx');
+    navigation = await vite.ssrLoadModule('/src/navigation.ts');
+  } finally { await vite.close(); }
+  const search = JSON.parse(await readFile(new URL('../src/search-data.json', import.meta.url), 'utf8'));
+  const sitemap = await readFile(new URL('../sitemap.xml', import.meta.url), 'utf8');
+  const pages = ['index.html', 'faq.html'].map(page => [page, renderToStaticMarkup(h(site.App, { page }))]);
+  for (const retired of ['projects', 'resources', 'python', 'rstudio', 'opensource', 'datascience']) {
+    const route = retired + '.html';
+    assert.equal(navigation.pageForUrl(new URL('https://ebs.test/' + route)), null, route);
+    assert.ok(!search.some(entry => entry.url === route), route);
+    assert.ok(!sitemap.includes('/' + route + '</loc>'), route);
+    for (const [page, html] of pages) assert.ok(!html.includes('href="' + route + '"'), page + ' links to ' + route);
+  }
 });

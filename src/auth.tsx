@@ -49,13 +49,43 @@ export function LearningLink({ children, href, ...props }: AnchorHTMLAttributes<
   const { access, status } = useContext(AuthContext);
   return <a {...props} href={access === 'accepted' ? href : status === 'signed-in' ? '/account.html' : '/register.html'}>{children}</a>;
 }
-export function AccessNotice({ asPage = false }: { asPage?: boolean }) {
+function accessHeading(status: AuthStatus, access: MemberAccess) {
+  if (status === 'loading' || access === 'checking') return 'Checking your access…';
+  if (status === 'signed-out') return 'Access to EBS resources';
+  if (access === 'accepted') return 'Your account is accepted';
+  if (access === 'pending') return 'Your account is pending approval';
+  return 'Access check unavailable';
+}
+// Unlike the heading, the message checks signed-out and the member states before the loading state.
+function accessMessage(status: AuthStatus, access: MemberAccess) {
+  if (status === 'signed-out') return 'Sign in or create an account. The EBS team reviews accounts before granting access to member resources.';
+  if (access === 'accepted') return 'You can now use all EBS member resources.';
+  if (access === 'pending') return 'The EBS team will grant resource access after review. You can check your approval status from your Account page.';
+  if (status === 'loading' || access === 'checking') return 'Please wait while we check your membership.';
+  return 'We could not verify your membership. Try again, or contact the EBS team.';
+}
+function AccessActions() {
   const { status, access, signIn, signUp, refreshAccess } = useContext(AuthContext);
+  if (status === 'signed-out') return <>
+    <button className="button" type="button" onClick={signIn}>Sign in</button>
+    <button className="button secondary" type="button" onClick={signUp}>Create an account</button>
+  </>;
+  if (status !== 'signed-in' || access === 'checking') return null;
+  return <>
+    <button className="button secondary" type="button" onClick={refreshAccess}>Check access again</button>
+    {access === 'accepted' && <>
+      <a className="button" href="datasets.html">Dataset library</a>
+      <a className="button" href="events.html">Events</a>
+    </>}
+  </>;
+}
+export function AccessNotice({ asPage = false }: { asPage?: boolean }) {
+  const { status, access } = useContext(AuthContext);
   const Heading = asPage ? 'h1' : 'h2';
   return <section className="member-access registration-focus" aria-labelledby="member-access-title">
-    <Heading id="member-access-title">{status === 'loading' || access === 'checking' ? 'Checking your access…' : status === 'signed-out' ? 'Access to EBS resources' : access === 'accepted' ? 'Your account is accepted' : access === 'pending' ? 'Your account is pending approval' : 'Access check unavailable'}</Heading>
-    <p role="status">{status === 'signed-out' ? 'Sign in or create an account. The EBS team reviews accounts before granting access to member resources.' : access === 'accepted' ? 'You can now use all EBS member resources.' : access === 'pending' ? 'The EBS team will grant resource access after review. You can check your approval status from your Account page.' : status === 'loading' || access === 'checking' ? 'Please wait while we check your membership.' : 'We could not verify your membership. Try again, or contact the EBS team.'}</p>
-    <div className="actions">{status === 'signed-out' ? <><button className="button" type="button" onClick={signIn}>Sign in</button><button className="button secondary" type="button" onClick={signUp}>Create an account</button></> : status === 'signed-in' && access !== 'checking' ? <><button className="button secondary" type="button" onClick={refreshAccess}>Check access again</button>{access === 'accepted' && <><a className="button" href="datasets.html">Dataset library</a><a className="button" href="events.html">Events</a></>}</> : null}</div>
+    <Heading id="member-access-title">{accessHeading(status, access)}</Heading>
+    <p role="status">{accessMessage(status, access)}</p>
+    <div className="actions"><AccessActions /></div>
     <p><a href="contact.html">Contact the EBS team</a></p>
   </section>;
 }

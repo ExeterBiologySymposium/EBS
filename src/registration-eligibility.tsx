@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { usePageCopyState } from './content/page-copy';
 import { useRegistrationStatus } from './registration-status';
+import { presenterForm } from './content/urls';
 
 export function ClosedStudentRegistration() {
   const [route, setRoute] = useState('');
@@ -22,7 +23,7 @@ export function ClosedStudentRegistration() {
       {route === 'present' && <>
         <p>Symposium presenters must already have a completed research paper or poster.</p>
         <label><input type="checkbox" checked={ready} onChange={event => setReady(event.target.checked)} /> I have a completed research paper or poster and am registering solely to present it at the symposium.</label>
-        {ready && !preview && <div className="actions"><a className="button primary" href="https://forms.gle/TUim3zpv2AwUpLx87" target="_blank" rel="noopener noreferrer">Open EBS presenter form (new tab)</a></div>}
+        {ready && !preview && <div className="actions"><a className="button primary" href={presenterForm} target="_blank" rel="noopener noreferrer">Open EBS presenter form (new tab)</a></div>}
       </>}
       {route === 'neither' && <p>EBS does not review late applications sent through other forms.</p>}
     </div>
