@@ -37,3 +37,7 @@ P H I L L I P S   E X E T E R   A C A D E M Y
 20 Main Street | Exeter, NH 03833
 exeterbiosymposium@gmail.com
 ```
+
+## Non-Exeter tracker reconciliation
+
+For the [Non-Exeter Codex workflow](non-exeter-roster.md), check for a tracker row after Team review and before document work or sending. Resolve missing rows through authorized intake. Reuse previously verified work. The registration update above is separate from the mentor onboarding welcome recorded in Neon. Neither the importer nor the tracker grants access.

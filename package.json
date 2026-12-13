@@ -18,7 +18,9 @@
     "test:tsx": "node --test scripts/tsx-tests.test.mjs",
     "test": "npm run test:org-admin && npm run test:content && npm run test:datasets && npm run test:server && npm run test:api && npm run test:tsx && npm run test:seo && npm run test:ux",
     "test:seo": "node --test scripts/update-seo.test.mjs",
-    "test:ux": "node --test scripts/website-ux.test.mjs"
+    "test:ux": "node --test scripts/website-ux.test.mjs",
+    "roster:tracker": "node scripts/roster-tracker.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "repository": {
     "type": "git",
