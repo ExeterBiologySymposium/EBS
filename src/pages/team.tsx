@@ -41,6 +41,7 @@ export default function PageContent() {
 <ul className="team-card__profile">
 <li><strong>{editorial.viewProfile.medicalScientificInternHongKongGenome}</strong><br />{editorial.viewProfile.contributedWholeGenomeSequencingWorkflowsWith}</li>
 <li><strong>{editorial.viewProfile.sstp2026ResearchInternUniversityIowa}</strong><br />{editorial.viewProfile.analyzedSetdb1UsingOrienTcgaDatasets}</li>
+<li><a href={safeCopyUrl(editorial.viewProfile.hrefAdrianWebsite)}>{editorial.viewProfile.adrianWebsite}</a></li>
 </ul>
 </details>
 </div>

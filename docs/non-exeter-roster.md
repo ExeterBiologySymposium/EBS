@@ -58,3 +58,13 @@ npm run roster:tracker -- --phase "$PHASE" --manifest "$INPUT" --refresh "$REFRE
 ```
 
 Apply requires an interactive terminal. The input and refresh must resolve to the same reviewed changes. Each participant commits independently with an event and readback. Stop on a stale guard, failed verification or timeout. Inspect the private events by run reference (digest) and compare the affected row to the private report before a fresh preview. Never assume earlier commits rolled back. Check the source again for concurrent Google edits. Expect zero outstanding changes for the reviewed batch. Resolve held fields separately. Never clear an audit event or reverse an admission automatically.
+
+## Hosted Team session
+
+When the production credentials are available only on the server, the Team-only import action uses the existing Clerk session. No session token or Clerk secret goes in an uploaded file. The production deployment must have EBS_TRACKER_WORKBOOK, EBS_TRACKER_SHEET and EBS_TRACKER_DATABASE pinned independently, and the migrated schema must already exist. The action fails closed without EBS_TRACKER_BATCH_HASH. Set that deployment-scoped value only for an independently reviewed capture. Compute it from the exact parsed input object, removing only the top-level capture reference and time.
+
+```sh
+node --input-type=module -e 'import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const {at,capture,...batch}=JSON.parse(readFileSync(process.argv[1],"utf8")); console.log(createHash("sha256").update(JSON.stringify(batch)).digest("hex"))' "$INPUT"
+```
+
+On the deployed site, open the Accepted view at `/admin.html?roster=1`. Choose the reviewed file and preview the proposed changes. Independently refresh Google evidence and upload the fresh file for apply. The content, field order and selection must stay identical for this batch. Changed inputs require a new review and pin. A fresh timestamp alone cannot demonstrate a Google read. The server checks Team membership per request, reevaluates each account and reads back the event and participant. Preview again after any interruption. Remove the deployment pin when the batch is complete.
