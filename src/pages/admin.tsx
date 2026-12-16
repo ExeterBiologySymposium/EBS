@@ -3,6 +3,7 @@ import { definition } from '../content/copy/admin';
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { AuthContext, type AuthStatus, type TeamAccess } from '../auth';
 import { adminMessage, adminRequest, lostTeamAccess } from '../admin-api';
+import { AdminRosterImport } from '../admin-roster-import';
 import { AdminResearchDocumentImport } from '../admin-research-document-import';
 import { folderLinkMaxLength, validFolderLink } from '../folder-link';
 import type { Destination, Page, Result } from '../../server/orgs/types';
@@ -310,6 +311,7 @@ function AdminWorkspace({ teamOrganizationId }: { teamOrganizationId: string }) 
         <AddParticipant revision={revision} onChanged={onChanged} onDenied={onDenied} />
         <section className="section"><div className="shell">
           <div className="actions admin-views" aria-label="Participant views">{(['pending', 'accepted', 'invitations'] as const).map(value => <button key={value} type="button" className={`button ${view === value ? '' : 'secondary'}`} aria-pressed={view === value} onClick={() => setView(value)}>{value === 'invitations' ? 'Invitations' : label(value)}</button>)}</div>
+          {view === 'accepted' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('roster') === '1' && <AdminRosterImport onDenied={onDenied} />}
           {view === 'accepted' && <AdminResearchDocumentImport onDenied={onDenied} onSaved={onChanged} />}
           {view === 'invitations' ? <InvitationList revision={revision} onDenied={onDenied} /> : <ParticipantList key={view} group={view} revision={revision} onChanged={onChanged} onDenied={onDenied} />}
         </div></section>

@@ -72,6 +72,8 @@ export const definition = group("team", {
     contributedWholeGenomeSequencingWorkflowsWith: copy("Text · Medical & Scientific Intern, Hong Kong Genome…", "Contributed to whole-genome sequencing workflows with HKGI and Hong Kong Children’s Hospital, plus genomic literacy and policy work."),
     sstp2026ResearchInternUniversityIowa: copy("Text · SSTP 2026 Research Intern, University of Iowa Department of…", "SSTP 2026 Research Intern, University of Iowa Department of Pathology — Yang Lab"),
     analyzedSetdb1UsingOrienTcgaDatasets: copy("Text · SSTP 2026 Research Intern, University of Iowa Department of…", "Analyzed SETDB1 using ORIEN and TCGA datasets; assessed dFF-ChIP and total RNA-sequencing results; developed a CRISPR/Cas9-degron system in UCEC cell lines."),
+    adrianWebsite: copy("Link · Adrian Chan’s portfolio", "Visit Adrian’s portfolio"),
+    hrefAdrianWebsite: url("Portfolio URL · Adrian Chan", "https://adrianchan.vercel.app/"),
     viewProfile2: copy("Question · View profile", "View profile"),
     summer2026ResearchInternRiceUniversity: copy("Text · Summer 2026 Research Intern, Rice University Department of…", "Summer 2026 Research Intern, Rice University Department of Biosciences"),
     elucidatingSerotoninIndependentPathwaysUnderlyingSertraline: copy("Text · Elucidating Serotonin-Independent Pathways Underlying…", "Elucidating Serotonin-Independent Pathways Underlying Sertraline-Mediated Lipid Loss and Protestasis"),
