@@ -5,9 +5,9 @@ Student-run, free research symposium for middle and high school students, run by
 
 ## Stack and hosting
 - **Frontend**: React 19 + TypeScript, Vite 8, Tailwind CSS 4 plus global `src/styles.css`, lucide-react, motion/react.
-- **Hosting**: Vercel. The static multi-page app (prerendered HTML in `dist/`) plus serverless functions in `api/` (`access`, `page-content`, `participant-folder`, `team-admin`) and an access gate in `middleware.ts`. `vercel.json` holds the security headers and the permanent redirects; `.vercelignore` keeps `api/**/*.test.ts` out of deploys.
+- **Hosting**: Vercel. The static multi-page app (prerendered HTML in `dist/`) plus serverless functions in `api/` (`access`, `page-content`, `participant-folder`, `roster-import`, `team-admin`) and an access gate in `middleware.ts`. `vercel.json` holds the security headers and the permanent redirects; `.vercelignore` keeps `api/**/*.test.ts` out of deploys.
 - **Auth**: Clerk. Three organizations: **Pending** (new signed-in accounts), **Accepted** (approved participants) and **Team** (EBS staff/admins). Org pools and rollover are in `server/orgs/`; see `docs/organization-admin.md` and `docs/member-access.md`.
-- **Database**: Neon Postgres (`server/database.ts`), used for org pools/registry and website content. Schemas are in `scripts/sql/*.sql`.
+- **Database**: Neon Postgres (`server/database.ts`), used for org pools/registry, website content and the private participant roster. Schemas are in `scripts/sql/*.sql`; `server/migrations.ts` applies `organization-pools.sql`, `page-content.sql` and `migrations/003_participant_roster.sql` in that order and records them in `ebs_schema_migrations`.
 - **Theme**: light only (`color-scheme: light` in `styles.css`). No dark mode toggle.
 - **Package manager**: npm. Build-only tools are devDependencies (Vercel installs them for builds).
 
@@ -17,6 +17,7 @@ api/                 Vercel functions (thin wrappers over server/)
 server/              access checks, Clerk, Neon, HTTP helpers (server/http.ts),
   content/           content API: handlers, store, runtime, member-page defaults
   orgs/              Pending/Accepted/Team org pools, admin handlers, bootstrap
+  roster/            Non-Exeter participant roster: tracker import, planning, store
 middleware.ts        protects member pages, retired paths and protected assets
 src/
   pages/             one component per route; page-routes.tsx maps routes to components
@@ -57,6 +58,7 @@ Team members edit page copy in `admin.html?view=content` (`src/content-editor.ts
 - `npm run check`: typecheck + `npm test` + SEO check. Run it before every PR.
 - SQL tests run against `@electric-sql/pglite` (a devDependency). A skipped SQL test is not database verification.
 - `npm run orgs:bootstrap`: reviewed one-off org-pool setup (see `docs/organization-admin.md`).
+- `npm run db:migrate` and `npm run roster:tracker`: operator tools for the production roster database, holding real student data. Both only preview unless given `--apply`. Follow `docs/non-exeter-roster.md`; do not run them as part of ordinary development.
 - Run `npm run test:org-admin` after changing participant approval, and `npm run test:content` after changing the content model or copy.
 
 ## Conventions
@@ -73,6 +75,7 @@ Team members edit page copy in `admin.html?view=content` (`src/content-editor.ts
 - `dataset-library.md`: dataset library content and catalog rules.
 - `participant-folders.md`: per-participant research document links.
 - `student-registration.md`: registration review and approval workflow.
+- `non-exeter-roster.md`: roster capture, migration and import procedure for operators.
 - `reviews/`: code review reports (for example `2026-12-13-bad-code-sweep.md`).
 
 Contact: exeterbiosymposium@gmail.com
